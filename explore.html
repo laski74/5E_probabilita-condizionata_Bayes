@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔍 EXPLORE — Scopri P(A|B)</title>
+<script>MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre']}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;900&display=swap');
+:root{--orange:#f4a261;--bg:#0f0f1a;--card:#1e1e30;--text:#e0e0f0;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+.topnav{background:#16213e;padding:.7rem 1.5rem;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--orange);position:sticky;top:0;z-index:100;}
+.topnav a{color:#aab4cc;text-decoration:none;font-size:.9rem;font-weight:700;transition:color .2s;}
+.topnav a:hover{color:var(--orange);}
+.phase-badge{background:var(--orange);color:#1a0a0e;font-family:'Bangers',cursive;padding:4px 14px;border-radius:20px;font-size:1.1rem;letter-spacing:1px;}
+
+.hero{text-align:center;padding:2.5rem 1.5rem 1.5rem;background:linear-gradient(135deg,#1a100a 0%,#2d1a0a 60%,#1a100a 100%);border-bottom:1px solid #f4a26122;}
+.hero h1{font-family:'Bangers',cursive;font-size:clamp(2rem,7vw,4.5rem);letter-spacing:3px;color:var(--orange);text-shadow:0 0 30px #f4a26188;line-height:1;}
+.hero p{color:#c0c0aa;max-width:600px;margin:.8rem auto 0;line-height:1.7;}
+
+.section{max-width:900px;margin:2rem auto;padding:0 1.5rem;}
+.section-title{font-family:'Bangers',cursive;font-size:1.8rem;color:var(--orange);letter-spacing:2px;margin-bottom:.5rem;}
+.section-sub{color:#9aa0bb;font-size:.95rem;margin-bottom:1.2rem;line-height:1.6;}
+
+.card{background:var(--card);border-radius:14px;border:1px solid #f4a26122;padding:1.8rem;margin-bottom:2rem;}
+
+/* VENN */
+#vennCanvas{display:block;width:100%;max-width:540px;height:320px;margin:0 auto;cursor:pointer;}
+.venn-controls{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem;}
+.ctrl-row{display:flex;flex-direction:column;gap:.3rem;}
+.ctrl-row label{font-size:.85rem;color:#9aa0bb;font-weight:700;}
+.ctrl-row input[type=range]{width:100%;accent-color:var(--orange);}
+.venn-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.7rem;margin-top:1rem;}
+.vstat{background:#ffffff08;border-radius:10px;padding:.8rem;text-align:center;border:1px solid #ffffff10;}
+.vstat-val{font-family:'Bangers',cursive;font-size:1.6rem;color:var(--orange);}
+.vstat-lbl{font-size:.75rem;color:#7b8ccc;margin-top:.2rem;}
+
+/* FORMULA BOX */
+.formula-box{background:linear-gradient(135deg,#1a1235,#0f1025);border:2px solid var(--orange);border-radius:12px;padding:1.5rem;text-align:center;margin:1.2rem 0;}
+.formula-box .big-formula{font-size:1.4rem;color:#fff;}
+.formula-hint{font-size:.9rem;color:#9aa0bb;margin-top:.6rem;}
+
+/* TABS */
+.tabs{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap;}
+.tab{padding:.5rem 1.2rem;border-radius:8px 8px 0 0;background:#ffffff0a;border:none;color:#9aa0bb;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;transition:all .2s;}
+.tab.active{background:var(--orange);color:#1a0a0e;}
+.tab-content{display:none;} .tab-content.active{display:block;}
+
+/* TREE */
+#treeCanvas{display:block;width:100%;max-width:600px;height:380px;margin:0 auto;}
+.tree-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-top:1rem;}
+.tree-stat{background:#ffffff08;border-radius:10px;padding:.8rem;border:1px solid #ffffff10;}
+.tree-stat-name{font-size:.8rem;color:#9aa0bb;font-weight:700;}
+.tree-stat-val{font-family:'Bangers',cursive;font-size:1.4rem;color:var(--orange);margin-top:.2rem;}
+
+/* DISCOVERY */
+.discovery{background:linear-gradient(135deg,#1a2a1a,#0f1f0f);border:2px solid #2a9d8f;border-radius:12px;padding:1.5rem;margin:1.2rem 0;}
+.discovery h3{color:#2a9d8f;font-family:'Bangers',cursive;font-size:1.3rem;letter-spacing:1px;margin-bottom:.8rem;}
+.steps{display:flex;flex-direction:column;gap:.6rem;}
+.step{display:flex;align-items:flex-start;gap:.8rem;padding:.7rem;background:#ffffff06;border-radius:8px;}
+.step-num{background:#2a9d8f;color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.85rem;flex-shrink:0;}
+.step-text{font-size:.9rem;color:#c0d8d0;line-height:1.5;}
+
+.btn{background:var(--orange);color:#1a0a0e;border:none;border-radius:8px;padding:.7rem 1.6rem;font-size:1rem;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;transition:all .2s;}
+.btn:hover{filter:brightness(1.1);transform:translateY(-2px);}
+.btn-sec{background:#334;color:#c0caff;border:1px solid #445;}
+.btn-sec:hover{background:#445;transform:none;}
+.btn-group{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;margin-top:1rem;}
+
+.nav-footer{max-width:900px;margin:2rem auto 3rem;padding:0 1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;}
+.nav-footer a{text-decoration:none;}
+
+.highlight{color:var(--orange);font-weight:800;}
+
+/* PALLINE */
+#ballCanvas{display:block;width:100%;max-width:540px;height:260px;margin:0 auto;border-radius:10px;}
+.ball-controls{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;margin-top:.8rem;}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="engage.html">← Engage</a>
+  <span class="phase-badge">🔍 Fase 2 — EXPLORE</span>
+  <a href="explain.html">Explain →</a>
+</nav>
+
+<div class="hero">
+  <h1>ESPLORA P(A|B)</h1>
+  <p>Non ti diamo le formule — le scopri tu! Muovi i cursori, osserva cosa cambia nei diagrammi. La probabilità condizionata emerge dai dati che controlli.</p>
+</div>
+
+<!-- TABS -->
+<div class="section">
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('venn',this)">🔵 Diagramma di Venn</button>
+    <button class="tab" onclick="showTab('tree',this)">🌳 Albero delle Probabilità</button>
+    <button class="tab" onclick="showTab('balls',this)">🎱 Palline nell'Urna</button>
+  </div>
+
+  <!-- ── TAB 1: VENN ── -->
+  <div class="tab-content active card" id="tab-venn">
+    <div class="section-title">🔵 Diagramma di Venn Interattivo</div>
+    <div class="section-sub">Regola le probabilità con i cursori. Osserva come cambia P(A|B) — la probabilità di A <em>sapendo che B è già accaduto</em>.</div>
+
+    <canvas id="vennCanvas" width="540" height="320"></canvas>
+
+    <div class="venn-controls">
+      <div class="ctrl-row">
+        <label>P(A) = <span id="pa-val">0.45</span></label>
+        <input type="range" id="sl-pa" min="0.05" max="0.9" step="0.01" value="0.45" oninput="drawVenn()">
+      </div>
+      <div class="ctrl-row">
+        <label>P(B) = <span id="pb-val">0.50</span></label>
+        <input type="range" id="sl-pb" min="0.05" max="0.9" step="0.01" value="0.50" oninput="drawVenn()">
+      </div>
+      <div class="ctrl-row">
+        <label>P(A∩B) = <span id="pab-val">0.15</span></label>
+        <input type="range" id="sl-pab" min="0.01" max="0.4" step="0.01" value="0.15" oninput="drawVenn()">
+      </div>
+      <div class="ctrl-row">
+        <label style="color:#2a9d8f;">← Osserva P(A|B)</label>
+        <div style="font-size:.85rem;color:#7b8ccc;margin-top:.3rem">= P(A∩B) ÷ P(B)</div>
+      </div>
+    </div>
+
+    <div class="venn-stats">
+      <div class="vstat"><div class="vstat-val" id="va">—</div><div class="vstat-lbl">P(A)</div></div>
+      <div class="vstat"><div class="vstat-val" id="vb">—</div><div class="vstat-lbl">P(B)</div></div>
+      <div class="vstat"><div class="vstat-val" id="vab">—</div><div class="vstat-lbl">P(A∩B)</div></div>
+      <div class="vstat" style="border-color:#2a9d8f44"><div class="vstat-val" style="color:#2a9d8f" id="vab_b">—</div><div class="vstat-lbl">P(A|B) ← <strong>scoperta!</strong></div></div>
+      <div class="vstat"><div class="vstat-val" id="vba">—</div><div class="vstat-lbl">P(B|A)</div></div>
+    </div>
+
+    <div class="formula-box">
+      <div class="big-formula">$$P(A|B) = \frac{P(A \cap B)}{P(B)}$$</div>
+      <div class="formula-hint" id="formula-hint">Sposta i cursori per vedere come la formula si aggiorna in tempo reale!</div>
+    </div>
+
+    <div class="discovery">
+      <h3>💡 Cosa hai scoperto?</h3>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-text">La probabilità condizionata <strong>P(A|B)</strong> si legge: "probabilità di A <em>dato che</em> B è avvenuto"</div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-text">Quando aumenti P(B) mantenendo P(A∩B) fisso, P(A|B) <strong>diminuisce</strong> — perché B diventa più "normale"</div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-text">Se A e B <strong>non si intersecano</strong> (P(A∩B)=0), allora P(A|B)=0 — B esclude A!</div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-text">P(A|B) ≠ P(B|A) — l'ordine conta! Prova a verificarlo coi cursori.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB 2: ALBERO ── -->
+  <div class="tab-content card" id="tab-tree">
+    <div class="section-title">🌳 Albero delle Probabilità</div>
+    <div class="section-sub">Un esperimento in due fasi. Regola le probabilità di primo e secondo livello e osserva come si calcola la probabilità condizionata percorrendo i rami.</div>
+
+    <canvas id="treeCanvas" width="600" height="380"></canvas>
+
+    <div class="tree-controls">
+      <div class="tree-stat">
+        <div class="tree-stat-name">P(A)</div>
+        <input type="range" min="0.05" max="0.95" step="0.01" value="0.40" id="sl-A" oninput="drawTree()" style="width:100%;accent-color:var(--orange)">
+        <div class="tree-stat-val" id="tv-A">0.40</div>
+      </div>
+      <div class="tree-stat">
+        <div class="tree-stat-name">P(B|A)</div>
+        <input type="range" min="0.01" max="0.99" step="0.01" value="0.70" id="sl-BA" oninput="drawTree()" style="width:100%;accent-color:var(--orange)">
+        <div class="tree-stat-val" id="tv-BA">0.70</div>
+      </div>
+      <div class="tree-stat">
+        <div class="tree-stat-name">P(B|Aᶜ)</div>
+        <input type="range" min="0.01" max="0.99" step="0.01" value="0.20" id="sl-BAc" oninput="drawTree()" style="width:100%;accent-color:var(--orange)">
+        <div class="tree-stat-val" id="tv-BAc">0.20</div>
+      </div>
+    </div>
+
+    <div class="venn-stats" style="margin-top:1rem">
+      <div class="vstat"><div class="vstat-val" id="t-AB">—</div><div class="vstat-lbl">P(A∩B)</div></div>
+      <div class="vstat"><div class="vstat-val" id="t-AcB">—</div><div class="vstat-lbl">P(Aᶜ∩B)</div></div>
+      <div class="vstat" style="border-color:#2a9d8f44"><div class="vstat-val" style="color:#2a9d8f" id="t-PB">—</div><div class="vstat-lbl">P(B) totale</div></div>
+      <div class="vstat" style="border-color:#8338ec44"><div class="vstat-val" style="color:#b57fff" id="t-AB_B">—</div><div class="vstat-lbl">P(A|B) — Bayes!</div></div>
+    </div>
+
+    <div class="formula-box">
+      <div class="big-formula">$$P(B) = P(A)\cdot P(B|A) + P(A^c)\cdot P(B|A^c)$$</div>
+      <div class="formula-hint">Questa è la <strong>Formula delle Probabilità Totali</strong> — la base del Teorema di Bayes</div>
+    </div>
+  </div>
+
+  <!-- ── TAB 3: PALLINE ── -->
+  <div class="tab-content card" id="tab-balls">
+    <div class="section-title">🎱 L'Urna Interattiva</div>
+    <div class="section-sub">Hai un'urna con palline rosse e blu, alcune con e alcune senza puntino. Estrai una pallina blu — qual è la probabilità che abbia il puntino? Scopri P(puntino | blu).</div>
+
+    <canvas id="ballCanvas" width="540" height="260"></canvas>
+
+    <div class="ball-controls">
+      <div style="text-align:center">
+        <label style="font-size:.85rem;color:#9aa0bb;font-weight:700;">Palline rosse: <span id="br-v">8</span></label><br>
+        <input type="range" min="1" max="20" value="8" id="sl-br" oninput="drawBalls()" style="accent-color:#e63946">
+      </div>
+      <div style="text-align:center">
+        <label style="font-size:.85rem;color:#9aa0bb;font-weight:700;">Palline blu: <span id="bb-v">12</span></label><br>
+        <input type="range" min="1" max="20" value="12" id="sl-bb" oninput="drawBalls()" style="accent-color:#3a86ff">
+      </div>
+      <div style="text-align:center">
+        <label style="font-size:.85rem;color:#9aa0bb;font-weight:700;">Blu con puntino: <span id="bp-v">5</span></label><br>
+        <input type="range" min="0" max="20" value="5" id="sl-bp" oninput="drawBalls()" style="accent-color:var(--orange)">
+      </div>
+    </div>
+
+    <div class="venn-stats" style="margin-top:1rem">
+      <div class="vstat"><div class="vstat-val" id="ball-tot">—</div><div class="vstat-lbl">Totale palline</div></div>
+      <div class="vstat"><div class="vstat-val" id="ball-pb">—</div><div class="vstat-lbl">P(Blu)</div></div>
+      <div class="vstat" style="border-color:var(--orange)44"><div class="vstat-val" id="ball-cond">—</div><div class="vstat-lbl">P(puntino|Blu)</div></div>
+    </div>
+
+    <div class="formula-box">
+      <div class="big-formula" id="ball-formula">$$P(\text{puntino}|\text{Blu}) = \frac{\text{Blu con puntino}}{\text{Blu totali}}$$</div>
+      <div class="formula-hint">Filtrando solo le palline blu, <em>restringiamo lo spazio campionario</em> — è questo l'essenza della probabilità condizionata!</div>
+    </div>
+  </div>
+</div>
+
+<!-- RIEPILOGO SCOPERTE -->
+<div class="section">
+  <div class="discovery" style="border-color:#f4a261;background:linear-gradient(135deg,#1a1205,#0f0e02)">
+    <h3 style="color:var(--orange)">🏆 Le tue Scoperte — Riepilogo</h3>
+    <div class="steps">
+      <div class="step"><div class="step-num" style="background:var(--orange);color:#1a0a0e">A</div><div class="step-text"><strong>Probabilità condizionata</strong>: P(A|B) = P(A∩B) / P(B) — si "restringe" lo spazio campionario a B</div></div>
+      <div class="step"><div class="step-num" style="background:var(--orange);color:#1a0a0e">B</div><div class="step-text"><strong>Non è simmetrica</strong>: P(A|B) ≠ P(B|A) in generale</div></div>
+      <div class="step"><div class="step-num" style="background:var(--orange);color:#1a0a0e">C</div><div class="step-text"><strong>Formula totali</strong>: P(B) = P(A)·P(B|A) + P(Aᶜ)·P(B|Aᶜ)</div></div>
+      <div class="step"><div class="step-num" style="background:var(--orange);color:#1a0a0e">D</div><div class="step-text"><strong>Bayes "nascosto"</strong>: P(A|B) = P(A)·P(B|A) / P(B) — lo vedrai formalizzato nella fase Explain!</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="nav-footer">
+  <a href="engage.html"><button class="btn btn-sec">← Engage</button></a>
+  <div style="text-align:center;color:#7b8ccc;font-size:.9rem;">Ottima esplorazione!<br>Ora formalizziamo la teoria.</div>
+  <a href="explain.html"><button class="btn">Explain → La Teoria Formale</button></a>
+</div>
+
+<script>
+// ── TAB SWITCH ──
+function showTab(id, btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── VENN ──
+function drawVenn(){
+  const pa=+document.getElementById('sl-pa').value;
+  const pb=+document.getElementById('sl-pb').value;
+  let pab=+document.getElementById('sl-pab').value;
+  pab=Math.min(pab,pa,pb);
+  document.getElementById('sl-pab').max=Math.min(pa,pb).toFixed(2);
+
+  document.getElementById('pa-val').textContent=pa.toFixed(2);
+  document.getElementById('pb-val').textContent=pb.toFixed(2);
+  document.getElementById('pab-val').textContent=pab.toFixed(2);
+
+  const pab_b=pab/pb, pba=pab/pa;
+  document.getElementById('va').textContent=pa.toFixed(2);
+  document.getElementById('vb').textContent=pb.toFixed(2);
+  document.getElementById('vab').textContent=pab.toFixed(2);
+  document.getElementById('vab_b').textContent=pab_b.toFixed(3);
+  document.getElementById('vba').textContent=pba.toFixed(3);
+  document.getElementById('formula-hint').textContent=`P(A|B) = ${pab.toFixed(2)} ÷ ${pb.toFixed(2)} = ${pab_b.toFixed(3)}`;
+
+  const canvas=document.getElementById('vennCanvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  ctx.fillStyle='#12121e'; ctx.fillRect(0,0,W,H);
+
+  // Universe box
+  ctx.strokeStyle='#3a3a6a'; ctx.lineWidth=2;
+  ctx.strokeRect(20,20,W-40,H-40);
+  ctx.fillStyle='#3a3a6a44'; ctx.font='12px Nunito'; ctx.fillText('Ω (spazio campionario)',30,38);
+
+  const cx=W/2, cy=H/2, r=Math.min(W,H)*0.32;
+  const overlap=pab/Math.min(pa,pb);
+  const dist=r*(1.4-overlap*1.2);
+
+  const ax=cx-dist/2, bx=cx+dist/2;
+  const ra=r*Math.sqrt(pa/0.5), rb=r*Math.sqrt(pb/0.5);
+
+  // Draw A
+  ctx.beginPath(); ctx.arc(ax,cy,ra,0,Math.PI*2);
+  ctx.fillStyle='rgba(230,57,70,0.18)'; ctx.fill();
+  ctx.strokeStyle='#e63946'; ctx.lineWidth=2.5; ctx.stroke();
+
+  // Draw B
+  ctx.beginPath(); ctx.arc(bx,cy,rb,0,Math.PI*2);
+  ctx.fillStyle='rgba(58,134,255,0.18)'; ctx.fill();
+  ctx.strokeStyle='#3a86ff'; ctx.lineWidth=2.5; ctx.stroke();
+
+  // Intersection highlight
+  if(pab>0.005){
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ax,cy,ra,0,Math.PI*2);
+    ctx.clip();
+    ctx.beginPath(); ctx.arc(bx,cy,rb,0,Math.PI*2);
+    ctx.fillStyle='rgba(244,162,97,0.50)'; ctx.fill();
+    ctx.restore();
+  }
+
+  // Labels
+  ctx.font='bold 18px Bangers'; ctx.textAlign='center';
+  ctx.fillStyle='#e63946'; ctx.fillText('A',ax-ra*0.6,cy+6);
+  ctx.fillStyle='#3a86ff'; ctx.fillText('B',bx+rb*0.6,cy+6);
+  ctx.fillStyle='#f4a261'; ctx.fillText('A∩B',cx,cy+6);
+
+  // P values
+  ctx.font='13px Nunito'; ctx.fillStyle='#c0caff';
+  ctx.fillText('P(A)='+pa.toFixed(2),ax-ra*0.5,cy+ra*0.7);
+  ctx.fillText('P(B)='+pb.toFixed(2),bx+rb*0.5,cy+rb*0.7);
+  ctx.fillStyle='#f4a261';
+  ctx.fillText('P(A∩B)='+pab.toFixed(2),cx,cy-ra*0.35);
+
+  if(MathJax && MathJax.typesetPromise) MathJax.typesetPromise();
+}
+
+// ── TREE ──
+function drawTree(){
+  const pA=+document.getElementById('sl-A').value;
+  const pBA=+document.getElementById('sl-BA').value;
+  const pBAc=+document.getElementById('sl-BAc').value;
+  document.getElementById('tv-A').textContent=pA.toFixed(2);
+  document.getElementById('tv-BA').textContent=pBA.toFixed(2);
+  document.getElementById('tv-BAc').textContent=pBAc.toFixed(2);
+
+  const pAc=1-pA;
+  const pAB=pA*pBA, pABc=pA*(1-pBA);
+  const pAcB=pAc*pBAc, pAcBc=pAc*(1-pBAc);
+  const pB=pAB+pAcB;
+  const pAgivenB=pAB/pB;
+
+  document.getElementById('t-AB').textContent=pAB.toFixed(3);
+  document.getElementById('t-AcB').textContent=pAcB.toFixed(3);
+  document.getElementById('t-PB').textContent=pB.toFixed(3);
+  document.getElementById('t-AB_B').textContent=pAgivenB.toFixed(3);
+
+  const canvas=document.getElementById('treeCanvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#12121e'; ctx.fillRect(0,0,W,H);
+
+  const colors={A:'#e63946',Ac:'#f4a261',B:'#3a86ff',Bc:'#2a9d8f'};
+  function drawBranch(x1,y1,x2,y2,col,label,prob,resultLabel,resultProb){
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+    ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.stroke();
+    const mx=(x1+x2)/2, my=(y1+y2)/2;
+    ctx.font='bold 13px Nunito'; ctx.textAlign='center';
+    ctx.fillStyle='#fff'; ctx.fillText(prob,mx,my-6);
+    ctx.font='bold 14px Bangers'; ctx.fillStyle=col;
+    ctx.fillText(label,x2+10,y2+5);
+    if(resultLabel){
+      ctx.font='12px Nunito'; ctx.fillStyle='#9aa0bb';
+      ctx.textAlign='left'; ctx.fillText(resultLabel+'='+resultProb,x2+30,y2+5);
+    }
+  }
+
+  // Root
+  const rx=60, ry=H/2;
+  ctx.beginPath(); ctx.arc(rx,ry,8,0,Math.PI*2);
+  ctx.fillStyle='#c0caff'; ctx.fill();
+
+  // First level
+  const y1=H*0.25, y2=H*0.75, x1=W*0.38;
+  drawBranch(rx,ry,x1,y1,colors.A,'A',pA.toFixed(2));
+  drawBranch(rx,ry,x1,y2,colors.Ac,'Aᶜ',pAc.toFixed(2));
+
+  // Dots
+  ctx.beginPath(); ctx.arc(x1,y1,7,0,Math.PI*2); ctx.fillStyle=colors.A; ctx.fill();
+  ctx.beginPath(); ctx.arc(x1,y2,7,0,Math.PI*2); ctx.fillStyle=colors.Ac; ctx.fill();
+
+  // Second level
+  const xa=W*0.75;
+  const yAB=y1-50, yABc=y1+50, yAcB=y2-50, yAcBc=y2+50;
+  drawBranch(x1,y1,xa,yAB,colors.B,'B',pBA.toFixed(2),'P(A∩B)',pAB.toFixed(3));
+  drawBranch(x1,y1,xa,yABc,colors.Bc,'Bᶜ',(1-pBA).toFixed(2),'P(A∩Bᶜ)',pABc.toFixed(3));
+  drawBranch(x1,y2,xa,yAcB,colors.B,'B',pBAc.toFixed(2),'P(Aᶜ∩B)',pAcB.toFixed(3));
+  drawBranch(x1,y2,xa,yAcBc,colors.Bc,'Bᶜ',(1-pBAc).toFixed(2),'P(Aᶜ∩Bᶜ)',pAcBc.toFixed(3));
+
+  // End dots
+  [yAB,yABc,yAcB,yAcBc].forEach((y,i)=>{
+    ctx.beginPath(); ctx.arc(xa,y,5,0,Math.PI*2);
+    ctx.fillStyle=[colors.B,colors.Bc,colors.B,colors.Bc][i]; ctx.fill();
+  });
+
+  // P(B) arrow
+  ctx.font='bold 11px Nunito'; ctx.fillStyle='#2a9d8f'; ctx.textAlign='right';
+  ctx.fillText('P(B)='+pB.toFixed(3),W-10,yAB+15);
+  ctx.fillText('+',W-10,yAcB-15);
+  ctx.fillText('(somma dei rami B)',W-10,yAcB+15);
+}
+
+// ── BALLS ──
+function drawBalls(){
+  const nr=+document.getElementById('sl-br').value;
+  const nb=+document.getElementById('sl-bb').value;
+  let bp=+document.getElementById('sl-bp').value;
+  bp=Math.min(bp,nb);
+  document.getElementById('sl-bp').max=nb;
+  document.getElementById('br-v').textContent=nr;
+  document.getElementById('bb-v').textContent=nb;
+  document.getElementById('bp-v').textContent=bp;
+
+  const tot=nr+nb;
+  document.getElementById('ball-tot').textContent=tot;
+  document.getElementById('ball-pb').textContent=(nb/tot).toFixed(3);
+  document.getElementById('ball-cond').textContent=nb>0?(bp/nb).toFixed(3):'—';
+
+  const canvas=document.getElementById('ballCanvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#12121e'; ctx.fillRect(0,0,W,H);
+
+  // Draw balls
+  const r=18, pad=8;
+  const cols=Math.floor(W/(2*r+pad));
+  let x0=pad+r, y0=pad+r;
+  const allBalls=[];
+  for(let i=0;i<nr;i++) allBalls.push({c:'red',dot:false});
+  for(let i=0;i<nb;i++) allBalls.push({c:'blue',dot:i<bp});
+
+  // Shuffle
+  for(let i=allBalls.length-1;i>0;i--){const j=Math.floor(Math.random()*i);[allBalls[i],allBalls[j]]=[allBalls[j],allBalls[i]];}
+
+  allBalls.forEach((b,i)=>{
+    const col=i%cols, row=Math.floor(i/cols);
+    const bx=x0+col*(2*r+pad), by=y0+row*(2*r+pad);
+    ctx.beginPath(); ctx.arc(bx,by,r,0,Math.PI*2);
+    const grad=ctx.createRadialGradient(bx-5,by-5,2,bx,by,r);
+    if(b.c==='red'){grad.addColorStop(0,'#ff7070');grad.addColorStop(1,'#e63946');}
+    else{grad.addColorStop(0,'#70a0ff');grad.addColorStop(1,'#3a86ff');}
+    ctx.fillStyle=grad; ctx.fill();
+    ctx.strokeStyle=b.c==='red'?'#c1121f':'#1d4ed8'; ctx.lineWidth=1.5; ctx.stroke();
+    if(b.dot){
+      ctx.beginPath(); ctx.arc(bx,by,5,0,Math.PI*2);
+      ctx.fillStyle='#f4a261'; ctx.fill();
+    }
+  });
+
+  // Legend
+  ctx.font='bold 12px Nunito'; ctx.textAlign='left';
+  ctx.fillStyle='#e63946'; ctx.fillText('🔴 Rosso: '+nr,10,H-10);
+  ctx.fillStyle='#3a86ff'; ctx.fillText('🔵 Blu: '+nb,100,H-10);
+  ctx.fillStyle='#f4a261'; ctx.fillText('• Puntino (blu): '+bp,190,H-10);
+}
+
+// Init
+drawVenn(); drawTree(); drawBalls();
+
+// Track
+const v=JSON.parse(localStorage.getItem('bayes5e-visited')||'[]');
+if(!v.includes(1)){v.push(1);localStorage.setItem('bayes5e-visited',JSON.stringify(v));}
+</script>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🤯 ENGAGE — Il Paradosso di Monty Hall</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;900&display=swap');
+:root{--red:#e63946;--bg:#0f0f1a;--card:#1e1e30;--text:#e0e0f0;--border:#e6394633;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* NAV */
+.topnav{background:#16213e;padding:.7rem 1.5rem;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--red);position:sticky;top:0;z-index:100;}
+.topnav a{color:#aab4cc;text-decoration:none;font-size:.9rem;font-weight:700;transition:color .2s;}
+.topnav a:hover{color:var(--red);}
+.phase-badge{background:var(--red);color:#fff;font-family:'Bangers',cursive;padding:4px 14px;border-radius:20px;font-size:1.1rem;letter-spacing:1px;}
+
+/* HERO */
+.hero{text-align:center;padding:3rem 1.5rem 2rem;background:linear-gradient(135deg,#1a0a0e 0%,#2d0a14 60%,#1a0a0e 100%);border-bottom:1px solid #e6394622;position:relative;overflow:hidden;}
+.hero::before{content:'🎲';position:absolute;font-size:12rem;opacity:.04;top:-20px;right:-20px;animation:spin 20s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.hero h1{font-family:'Bangers',cursive;font-size:clamp(2.5rem,8vw,5rem);letter-spacing:3px;color:var(--red);text-shadow:0 0 30px #e6394688;line-height:1;}
+.hero h2{font-size:1.2rem;color:#c0caff;margin-top:.5rem;font-weight:600;}
+.hero p{color:#aab4cc;max-width:600px;margin:.8rem auto 0;line-height:1.7;}
+
+/* SONDAGGIO */
+.section{max-width:800px;margin:2rem auto;padding:0 1.5rem;}
+.section-title{font-family:'Bangers',cursive;font-size:1.8rem;color:var(--red);letter-spacing:2px;margin-bottom:1rem;}
+
+.poll-card{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:1.8rem;margin-bottom:2rem;}
+.poll-q{font-size:1.1rem;font-weight:800;color:#fff;margin-bottom:1rem;}
+.poll-opts{display:flex;flex-direction:column;gap:.6rem;}
+.poll-opt{background:#ffffff08;border:2px solid #ffffff15;border-radius:10px;padding:.8rem 1.2rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:.8rem;font-weight:700;}
+.poll-opt:hover{border-color:var(--red);background:#e6394611;}
+.poll-opt.selected{border-color:var(--red);background:#e6394622;color:#ff9aa5;}
+.poll-opt .opt-emoji{font-size:1.4rem;}
+
+/* MONTY HALL GAME */
+.game-card{background:var(--card);border-radius:14px;border:2px solid var(--red);padding:1.8rem;margin-bottom:2rem;}
+.game-title{font-family:'Bangers',cursive;font-size:1.5rem;color:var(--red);letter-spacing:1px;margin-bottom:.5rem;}
+.game-desc{color:#9aa0bb;font-size:.95rem;margin-bottom:1.2rem;line-height:1.6;}
+.game-status{background:#ffffff08;border-radius:8px;padding:.8rem 1.2rem;font-size:1rem;font-weight:700;color:#c0caff;margin-bottom:1.2rem;min-height:2.5rem;text-align:center;}
+.doors{display:flex;justify-content:center;gap:1.5rem;margin:1.2rem 0;flex-wrap:wrap;}
+.door{width:120px;height:160px;background:linear-gradient(135deg,#3a2010,#6b3a1f);border:3px solid #8b5e3c;border-radius:8px 8px 4px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:.8rem;font-size:2.5rem;position:relative;transition:all .3s;user-select:none;}
+.door:hover:not(.disabled){transform:translateY(-6px);box-shadow:0 8px 20px rgba(230,57,70,.4);}
+.door.selected{border-color:var(--red);box-shadow:0 0 20px #e6394655;}
+.door.revealed{background:linear-gradient(135deg,#1a3a0f,#2a6a1f);border-color:#4caf50;cursor:default;}
+.door.open-car{background:linear-gradient(135deg,#1a1a3a,#0f0f6a);border-color:#3a86ff;cursor:default;}
+.door.disabled{cursor:default;}
+.door-num{font-size:.85rem;font-weight:900;color:#fff;background:rgba(0,0,0,.4);padding:2px 10px;border-radius:10px;margin-bottom:.3rem;}
+.door-knob{width:12px;height:12px;background:#c8a86a;border-radius:50%;position:absolute;right:14px;top:50%;}
+.door-icon{font-size:2rem;opacity:0;transition:opacity .4s;}
+.door.revealed .door-icon, .door.open-car .door-icon{opacity:1;}
+.btn{background:var(--red);color:#fff;border:none;border-radius:8px;padding:.75rem 2rem;font-size:1rem;font-weight:800;cursor:pointer;transition:all .2s;font-family:'Nunito',sans-serif;}
+.btn:hover{background:#c1121f;transform:translateY(-2px);}
+.btn:disabled{background:#555;cursor:not-allowed;transform:none;}
+.btn-secondary{background:#334;color:#c0caff;border:1px solid #445;}
+.btn-secondary:hover{background:#445;transform:none;}
+.btn-group{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;margin-top:1rem;}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.2rem;}
+.stat-box{background:#ffffff06;border-radius:10px;padding:1rem;text-align:center;}
+.stat-num{font-family:'Bangers',cursive;font-size:2.5rem;color:var(--red);}
+.stat-label{font-size:.8rem;color:#7b8ccc;}
+
+/* RIFLESSIONE */
+.riflessione{background:linear-gradient(135deg,#1a1a35,#0f1a2d);border:1px solid #3a86ff33;border-left:4px solid #3a86ff;border-radius:12px;padding:1.5rem;margin-bottom:2rem;}
+.riflessione h3{color:#3a86ff;font-family:'Bangers',cursive;font-size:1.3rem;letter-spacing:1px;margin-bottom:.8rem;}
+.riflessione p{color:#c0caff;line-height:1.7;font-size:.95rem;}
+.riflessione .spiegazione{display:none;margin-top:1rem;padding-top:1rem;border-top:1px solid #3a86ff22;}
+.btn-reveal{background:transparent;border:2px solid #3a86ff;color:#3a86ff;border-radius:8px;padding:.5rem 1.2rem;font-size:.9rem;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;transition:all .2s;margin-top:.8rem;}
+.btn-reveal:hover{background:#3a86ff22;}
+
+/* ANEDDOTO */
+.aneddoto{background:linear-gradient(135deg,#1e1235,#14082a);border:1px solid #8338ec33;border-left:4px solid #8338ec;border-radius:12px;padding:1.5rem;margin-bottom:2rem;}
+.aneddoto .icon{font-size:2rem;margin-bottom:.5rem;}
+.aneddoto h3{color:#b57fff;font-family:'Bangers',cursive;font-size:1.3rem;letter-spacing:1px;margin-bottom:.6rem;}
+.aneddoto p{color:#c0b8e0;line-height:1.7;font-size:.95rem;}
+
+/* NAV FOOTER */
+.nav-footer{max-width:800px;margin:2rem auto 3rem;padding:0 1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;}
+.nav-footer a{text-decoration:none;}
+
+@media(max-width:480px){.doors{gap:.8rem;} .door{width:90px;height:120px;}}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="index.html">← Home</a>
+  <span class="phase-badge">🤯 Fase 1 — ENGAGE</span>
+  <a href="explore.html">Explore →</a>
+</nav>
+
+<div class="hero">
+  <h1>IL PARADOSSO<br>CHE INGANNÒ I MATEMATICI</h1>
+  <h2>Tre porte, una macchina, due capre…</h2>
+  <p>Prima di scoprire le formule, sfida la tua intuizione. Questo problema imbarazzò professori universitari e matematici famosi. Sei pronto a scoprire perché?</p>
+</div>
+
+<!-- SONDAGGIO INIZIALE -->
+<div class="section">
+  <div class="section-title">📊 Sondaggio Iniziale</div>
+
+  <div class="poll-card">
+    <div class="poll-q">1. Secondo te, come si definisce "probabilità condizionata"?</div>
+    <div class="poll-opts">
+      <div class="poll-opt" onclick="selectOpt(this,'q1')"><span class="opt-emoji">🎲</span>La probabilità di un evento che dipende da un altro evento già accaduto</div>
+      <div class="poll-opt" onclick="selectOpt(this,'q1')"><span class="opt-emoji">📊</span>La probabilità di due eventi che accadono contemporaneamente</div>
+      <div class="poll-opt" onclick="selectOpt(this,'q1')"><span class="opt-emoji">🔢</span>La probabilità di un evento diviso per il totale dei casi</div>
+      <div class="poll-opt" onclick="selectOpt(this,'q1')"><span class="opt-emoji">🤷</span>Non lo so ancora — sono qui per impararlo!</div>
+    </div>
+  </div>
+
+  <div class="poll-card">
+    <div class="poll-q">2. Nel famoso Problema di Monty Hall: scegli la porta 1. L'host apre la porta 3 (c'è una capra). Conviene cambiare alla porta 2?</div>
+    <div class="poll-opts">
+      <div class="poll-opt" onclick="selectOpt(this,'q2')"><span class="opt-emoji">🔄</span>Sì, conviene cambiare (probabilità più alta)</div>
+      <div class="poll-opt" onclick="selectOpt(this,'q2')"><span class="opt-emoji">🚪</span>No, è indifferente (50% e 50%)</div>
+      <div class="poll-opt" onclick="selectOpt(this,'q2')"><span class="opt-emoji">🏠</span>Meglio restare sulla porta originale</div>
+      <div class="poll-opt" onclick="selectOpt(this,'q2')"><span class="opt-emoji">😵</span>Non ho idea — mi sento già confuso</div>
+    </div>
+  </div>
+</div>
+
+<!-- SIMULATORE MONTY HALL -->
+<div class="section">
+  <div class="section-title">🎮 Simulatore: Il Problema di Monty Hall</div>
+
+  <div class="game-card">
+    <div class="game-title">🚗 Dietro quale porta c'è la macchina?</div>
+    <div class="game-desc">
+      Regole: scegli una porta. L'host (che sa dov'è la macchina) apre una delle altre porte rivelando una capra. Puoi restare o cambiare. Dopo molte partite, quale strategia vince di più? Scoprilo tu stesso!
+    </div>
+    <div class="game-status" id="gs">🎯 Fase 1: Clicca una porta per scegliere</div>
+    <div class="doors" id="doors">
+      <div class="door" id="d0" onclick="chooseDoor(0)">
+        <div class="door-num">Porta 1</div>
+        <div class="door-knob"></div>
+        <div class="door-icon" id="di0"></div>
+      </div>
+      <div class="door" id="d1" onclick="chooseDoor(1)">
+        <div class="door-num">Porta 2</div>
+        <div class="door-knob"></div>
+        <div class="door-icon" id="di1"></div>
+      </div>
+      <div class="door" id="d2" onclick="chooseDoor(2)">
+        <div class="door-num">Porta 3</div>
+        <div class="door-knob"></div>
+        <div class="door-icon" id="di2"></div>
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn" id="btnSwitch" onclick="switchDoor()" disabled>🔄 Cambia porta</button>
+      <button class="btn btn-secondary" id="btnStay" onclick="stayDoor()" disabled>🏠 Resto qui</button>
+      <button class="btn btn-secondary" onclick="autoSimulate()" id="btnAuto">⚡ Simula 1000 partite</button>
+      <button class="btn btn-secondary" onclick="resetGame()">🔁 Ricomincia</button>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-num" id="winSwitch">0%</div>
+        <div class="stat-label">Vittorie cambiando<br><small id="nSwitch">0 partite</small></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="winStay">0%</div>
+        <div class="stat-label">Vittorie restando<br><small id="nStay">0 partite</small></div>
+      </div>
+    </div>
+    <div id="result-banner" style="display:none;margin-top:1rem;padding:1rem;border-radius:10px;text-align:center;font-size:1.2rem;font-weight:800;"></div>
+  </div>
+</div>
+
+<!-- RIFLESSIONE -->
+<div class="section">
+  <div class="section-title">🤔 Riflessione</div>
+
+  <div class="riflessione">
+    <h3>Perché il cervello ci inganna?</h3>
+    <p>Dopo aver visto la porta con la capra, la maggior parte delle persone pensa: <em>"Ora ci sono solo 2 porte, quindi è 50-50."</em> Ma questa intuizione è <strong>sbagliata</strong>. Perché?</p>
+    <button class="btn-reveal" onclick="toggleSpieg(this)">💡 Mostra la spiegazione</button>
+    <div class="spiegazione" id="sp1">
+      <p>Quando hai scelto la porta 1, la probabilità che la macchina fosse lì era <strong>1/3</strong>. L'host apre sempre una porta con la capra (lui sa dov'è tutto). Quindi le altre due porte avevano in totale probabilità <strong>2/3</strong>. Dopo l'apertura, quella probabilità si "concentra" tutta sull'unica porta rimasta. Quindi cambiando hai probabilità <strong>2/3</strong>, restando solo <strong>1/3</strong>. Non è 50-50!</p>
+      <p style="margin-top:.7rem;color:#8090bb;font-style:italic">Questo è già probabilità condizionata in azione: la probabilità cambia in base all'informazione che riceviamo.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ANEDDOTO -->
+<div class="section">
+  <div class="aneddoto">
+    <div class="icon">📰</div>
+    <h3>La Storiella Vera: Marilyn vs. 10.000 Professori</h3>
+    <p>Nel settembre 1990, Marilyn vos Savant (la donna con il QI più alto al mondo registrato dal Guinness) pubblicò la soluzione: <em>"Conviene sempre cambiare."</em></p>
+    <p style="margin-top:.6rem">Risposta del pubblico: <strong>10.000 lettere di protesta</strong>, incluse centinaia di accademici. Un professore di matematica scrisse: <em>"Hai torto su tutta la linea. Stai ingannando milioni di lettori."</em> Un altro: <em>"Sono scioccato che Parade pubblichi matematica così scorretta."</em></p>
+    <p style="margin-top:.6rem">Lei aveva ragione. Il problema fu poi risolto al computer da decine di università. Persino <strong>Paul Erdős</strong>, autore di 1500 articoli matematici, non ci credette finché non vide migliaia di simulazioni.</p>
+    <p style="margin-top:.6rem;color:#9a87cc;font-style:italic">💡 Morale: nella probabilità, l'intuizione sbaglia spesso. Le formule sono i nostri super-poteri.</p>
+  </div>
+
+  <div class="poll-card">
+    <div class="poll-q">🎯 Dopo la simulazione, hai cambiato idea rispetto al sondaggio iniziale?</div>
+    <div class="poll-opts">
+      <div class="poll-opt" onclick="selectOpt(this,'q3')"><span class="opt-emoji">✅</span>Sì! Ora capisco perché conviene cambiare</div>
+      <div class="poll-opt" onclick="selectOpt(this,'q3')"><span class="opt-emoji">🤔</span>Ancora non sono convinto al 100%</div>
+      <div class="poll-opt" onclick="selectOpt(this,'q3')"><span class="opt-emoji">🧠</span>Lo sapevo già — confermato!</div>
+      <div class="poll-opt" onclick="selectOpt(this,'q3')"><span class="opt-emoji">😅</span>Ho bisogno di ancora più simulazioni…</div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV FOOTER -->
+<div class="nav-footer">
+  <a href="index.html"><button class="btn btn-secondary">← Home</button></a>
+  <div style="text-align:center;color:#7b8ccc;font-size:.9rem;">Hai stimolato la curiosità? Ottimo!<br>Ora vai ad <strong>esplorare</strong> la formula.</div>
+  <a href="explore.html"><button class="btn">Explore → Esplora la Formula</button></a>
+</div>
+
+<script>
+// ── STATE ──
+let carDoor, chosen, revealedDoor, phase = 0;
+let switchW=0, switchN=0, stayW=0, stayN=0;
+
+function resetGame(){
+  phase=0; chosen=-1; revealedDoor=-1;
+  carDoor = Math.floor(Math.random()*3);
+  document.getElementById('gs').textContent='🎯 Fase 1: Clicca una porta per scegliere';
+  document.getElementById('btnSwitch').disabled=true;
+  document.getElementById('btnStay').disabled=true;
+  document.getElementById('result-banner').style.display='none';
+  for(let i=0;i<3;i++){
+    const d=document.getElementById('d'+i);
+    d.className='door'; d.onclick=()=>chooseDoor(i);
+    document.getElementById('di'+i).textContent='';
+  }
+}
+
+function chooseDoor(i){
+  if(phase!==0) return;
+  phase=1; chosen=i;
+  document.getElementById('d'+i).classList.add('selected');
+  // Host reveals a goat door
+  let opts=[0,1,2].filter(x=>x!==i && x!==carDoor);
+  revealedDoor = opts[Math.floor(Math.random()*opts.length)];
+  const rd=document.getElementById('d'+revealedDoor);
+  rd.classList.add('revealed','disabled');
+  document.getElementById('di'+revealedDoor).textContent='🐐';
+  rd.onclick=null;
+  document.getElementById('gs').innerHTML=`🐐 L'host ha aperto la Porta ${revealedDoor+1} — c'è una capra!<br><strong>Vuoi cambiare o restare?</strong>`;
+  document.getElementById('btnSwitch').disabled=false;
+  document.getElementById('btnStay').disabled=false;
+}
+
+function switchDoor(){
+  if(phase!==1) return; phase=2;
+  let newDoor=[0,1,2].filter(x=>x!==chosen&&x!==revealedDoor)[0];
+  chosen=newDoor; reveal(true);
+}
+function stayDoor(){ if(phase!==1) return; phase=2; reveal(false); }
+
+function reveal(switched){
+  const won = chosen===carDoor;
+  for(let i=0;i<3;i++){
+    const d=document.getElementById('d'+i);
+    d.onclick=null; d.classList.add('disabled');
+    if(i===carDoor){ d.classList.add('open-car'); document.getElementById('di'+i).textContent='🚗'; }
+    else { d.classList.add('revealed'); document.getElementById('di'+i).textContent='🐐'; }
+  }
+  document.getElementById('d'+chosen).classList.add('selected');
+  const b=document.getElementById('result-banner');
+  b.style.display='block';
+  if(won){ b.style.background='#1a3a0f'; b.style.border='2px solid #4caf50'; b.style.color='#a8e6a3'; b.textContent='🎉 Hai vinto la macchina! '+(switched?'Hai cambiato — strategia vincente!':'Sei rimasto — fortunato questa volta!'); }
+  else { b.style.background='#3a0a0f'; b.style.border='2px solid #e63946'; b.style.color='#f4a0a0'; b.textContent='🐐 Solo una capra! '+(switched?'Hai cambiato — ma non puoi vincere sempre!':'Eri sulla porta sbagliata — se avessi cambiato...'); }
+  if(switched){ switchN++; if(won)switchW++; }
+  else { stayN++; if(won)stayW++; }
+  updateStats();
+  document.getElementById('btnSwitch').disabled=true;
+  document.getElementById('btnStay').disabled=true;
+  setTimeout(resetGame, 2200);
+}
+
+function updateStats(){
+  document.getElementById('winSwitch').textContent = switchN>0?Math.round(switchW/switchN*100)+'%':'—';
+  document.getElementById('winStay').textContent = stayN>0?Math.round(stayW/stayN*100)+'%':'—';
+  document.getElementById('nSwitch').textContent = switchN+' partite';
+  document.getElementById('nStay').textContent = stayN+' partite';
+}
+
+function autoSimulate(){
+  for(let n=0;n<1000;n++){
+    const car=Math.floor(Math.random()*3);
+    const pick=Math.floor(Math.random()*3);
+    // switch strategy
+    let opts=[0,1,2].filter(x=>x!==pick&&x!==car);
+    const rev=opts[Math.floor(Math.random()*opts.length)];
+    const sw=[0,1,2].filter(x=>x!==pick&&x!==rev)[0];
+    switchN++; if(sw===car)switchW++;
+    // stay strategy
+    stayN++; if(pick===car)stayW++;
+  }
+  updateStats();
+  document.getElementById('gs').innerHTML=`⚡ Simulazione completata! <strong>Cambiare: ~66%</strong> · <strong>Restare: ~33%</strong>`;
+}
+
+function selectOpt(el, q){
+  document.querySelectorAll('[onclick*="'+q+'"]').forEach(x=>x.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function toggleSpieg(btn){
+  const s=document.getElementById('sp1');
+  if(s.style.display==='block'){s.style.display='none';btn.textContent='💡 Mostra la spiegazione';}
+  else{s.style.display='block';btn.textContent='▲ Nascondi';}
+}
+
+// Init
+resetGame();
+
+// Track visit
+const v=JSON.parse(localStorage.getItem('bayes5e-visited')||'[]');
+if(!v.includes(0)){v.push(0);localStorage.setItem('bayes5e-visited',JSON.stringify(v));}
+</script>
+</body>
+</html>

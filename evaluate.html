@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏆 EVALUATE — Quiz Finale: Teorema di Bayes</title>
+<script>MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre']}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;900&display=swap');
+:root{--purple:#8338ec;--purple2:#b57fff;--bg:#0f0f1a;--card:#1e1e30;--text:#e0e0f0;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+.topnav{background:#16213e;padding:.7rem 1.5rem;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--purple);position:sticky;top:0;z-index:100;}
+.topnav a{color:#aab4cc;text-decoration:none;font-size:.9rem;font-weight:700;}
+.topnav a:hover{color:var(--purple2);}
+.phase-badge{background:var(--purple);color:#fff;font-family:'Bangers',cursive;padding:4px 14px;border-radius:20px;font-size:1.1rem;letter-spacing:1px;}
+
+.hero{text-align:center;padding:2.5rem 1.5rem 1.5rem;background:linear-gradient(135deg,#0f0a1a 0%,#1a0f2a 60%,#0f0a1a 100%);border-bottom:1px solid #8338ec22;position:relative;overflow:hidden;}
+.hero::before{content:'🏆';position:absolute;font-size:10rem;opacity:.05;right:10px;top:-10px;}
+.hero h1{font-family:'Bangers',cursive;font-size:clamp(2rem,7vw,4.5rem);letter-spacing:3px;color:var(--purple2);text-shadow:0 0 30px #8338ec88;line-height:1;}
+.hero p{color:#b8a8cc;max-width:600px;margin:.8rem auto 0;line-height:1.7;}
+
+/* PROGRESS BAR QUIZ */
+.quiz-progress{max-width:700px;margin:1.5rem auto;padding:0 1.5rem;}
+.qp-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem;}
+.qp-label{font-size:.85rem;color:#7b8ccc;}
+.qp-score{font-family:'Bangers',cursive;font-size:1.3rem;color:var(--purple2);}
+.qp-track{background:#1e1e30;border-radius:20px;height:8px;border:1px solid #8338ec22;}
+.qp-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#8338ec,#e63946);width:0%;transition:width .5s;}
+
+/* QUESTION CARD */
+.section{max-width:700px;margin:0 auto 2rem;padding:0 1.5rem;}
+.q-card{background:var(--card);border-radius:16px;border:2px solid #8338ec33;padding:1.8rem;margin-bottom:1.5rem;display:none;animation:slideIn .4s ease;}
+.q-card.active{display:block;}
+@keyframes slideIn{from{opacity:0;transform:translateY(15px);}to{opacity:1;transform:translateY(0);}}
+
+.q-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;}
+.q-num{font-family:'Bangers',cursive;font-size:1rem;color:var(--purple);}
+.q-level{font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:20px;border:1px solid;}
+.q-level.facile{border-color:#2a9d8f;color:#2a9d8f;}
+.q-level.medio{border-color:#f4a261;color:#f4a261;}
+.q-level.difficile{border-color:#e63946;color:#e63946;}
+
+.q-text{font-size:1.05rem;font-weight:700;color:#fff;line-height:1.7;margin-bottom:1.2rem;}
+.q-context{background:#ffffff08;border-radius:8px;padding:.8rem 1rem;font-size:.9rem;color:#c0caff;margin-bottom:1rem;border-left:3px solid var(--purple);}
+
+.q-opts{display:flex;flex-direction:column;gap:.6rem;}
+.q-opt{background:#ffffff08;border:2px solid #ffffff15;border-radius:10px;padding:.85rem 1.2rem;cursor:pointer;transition:all .2s;font-size:.95rem;font-weight:600;display:flex;align-items:center;gap:.8rem;}
+.q-opt:hover:not(.locked){border-color:var(--purple);background:#8338ec15;}
+.q-opt.correct{border-color:#2a9d8f!important;background:#2a9d8f15!important;color:#a0e8e0!important;}
+.q-opt.wrong{border-color:#e63946!important;background:#e6394615!important;color:#ffa0a0!important;}
+.q-opt.locked{cursor:default;}
+.opt-marker{width:26px;height:26px;border-radius:50%;border:2px solid #ffffff33;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;flex-shrink:0;color:#7b8ccc;}
+.q-opt.correct .opt-marker{background:#2a9d8f;border-color:#2a9d8f;color:#fff;}
+.q-opt.wrong .opt-marker{background:#e63946;border-color:#e63946;color:#fff;}
+
+.q-feedback{display:none;margin-top:1rem;padding:1rem 1.2rem;border-radius:10px;font-size:.9rem;line-height:1.7;}
+.q-feedback.correct-fb{background:#1a3a1a;border:1px solid #2a9d8f;color:#a0d8a0;}
+.q-feedback.wrong-fb{background:#3a1a1a;border:1px solid #e63946;color:#ffa0a0;}
+
+.btn{background:var(--purple);color:#fff;border:none;border-radius:8px;padding:.7rem 1.8rem;font-size:1rem;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;transition:all .2s;}
+.btn:hover{filter:brightness(1.2);transform:translateY(-2px);}
+.btn:disabled{background:#444;cursor:not-allowed;transform:none;}
+.btn-sec{background:#334;color:#c0caff;border:1px solid #445;}
+.btn-group{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;margin-top:1.2rem;}
+
+/* RISULTATO FINALE */
+.result-screen{display:none;max-width:700px;margin:2rem auto 3rem;padding:0 1.5rem;}
+.result-card{background:linear-gradient(135deg,#1a1030,#0f0820);border:2px solid var(--purple);border-radius:20px;padding:2.5rem;text-align:center;}
+.result-emoji{font-size:5rem;margin-bottom:1rem;}
+.result-score{font-family:'Bangers',cursive;font-size:5rem;color:var(--purple2);}
+.result-label{font-size:1.1rem;color:#b8a8cc;margin-top:.4rem;}
+.result-title{font-family:'Bangers',cursive;font-size:2.5rem;margin-top:1rem;letter-spacing:2px;}
+.result-msg{font-size:1rem;color:#b8a8cc;max-width:500px;margin:.8rem auto;line-height:1.7;}
+
+/* BADGES */
+.badges-row{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem;}
+.badge{background:#1a1030;border:2px solid #8338ec44;border-radius:14px;padding:1rem;text-align:center;width:120px;transition:all .3s;}
+.badge.earned{border-color:var(--purple);background:#8338ec15;box-shadow:0 0 20px #8338ec33;}
+.badge-icon{font-size:2rem;}
+.badge-name{font-size:.75rem;font-weight:700;color:#7b8ccc;margin-top:.3rem;}
+.badge.earned .badge-name{color:var(--purple2);}
+
+/* REVIEW */
+.review-section{max-width:700px;margin:0 auto;padding:0 1.5rem 3rem;}
+.review-title{font-family:'Bangers',cursive;font-size:1.5rem;color:var(--purple2);letter-spacing:1px;margin-bottom:1rem;}
+.review-item{background:var(--card);border-radius:10px;padding:1rem 1.2rem;margin-bottom:.8rem;border-left:4px solid;}
+.review-item.ok{border-color:#2a9d8f;}
+.review-item.ko{border-color:#e63946;}
+.review-num{font-size:.8rem;color:#7b8ccc;font-weight:700;}
+.review-q{font-size:.9rem;color:#c0caff;margin:.2rem 0;}
+.review-ans{font-size:.85rem;}
+.review-ans.ok{color:#a0d8a0;}
+.review-ans.ko{color:#ffa0a0;}
+
+.nav-footer{max-width:700px;margin:0 auto 3rem;padding:0 1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;}
+.nav-footer a{text-decoration:none;}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="elaborate.html">← Elaborate</a>
+  <span class="phase-badge">🏆 Fase 5 — EVALUATE</span>
+  <a href="index.html">Home →</a>
+</nav>
+
+<div class="hero">
+  <h1>IL GRANDE QUIZ</h1>
+  <p>8 domande a difficoltà crescente. Feedback immediato, spiegazione di ogni risposta, badge finali. Dimostra di essere un maestro di Bayes!</p>
+</div>
+
+<!-- PROGRESS BAR -->
+<div class="quiz-progress">
+  <div class="qp-top">
+    <span class="qp-label" id="q-progress-lbl">Domanda 1 di 8</span>
+    <span class="qp-score">⭐ <span id="score-live">0</span> pt</span>
+  </div>
+  <div class="qp-track"><div class="qp-fill" id="qp-fill"></div></div>
+</div>
+
+<!-- DOMANDE -->
+<div class="section" id="quiz-area">
+
+  <!-- Q1 -->
+  <div class="q-card active" id="q1">
+    <div class="q-meta">
+      <span class="q-num">Domanda 1 / 8</span>
+      <span class="q-level facile">⭐ Facile</span>
+    </div>
+    <div class="q-text">Come si legge correttamente la notazione $P(A|B)$?</div>
+    <div class="q-opts">
+      <div class="q-opt" onclick="answer(1,0,false)"><div class="opt-marker">A</div>Probabilità di A e B insieme</div>
+      <div class="q-opt" onclick="answer(1,1,true)"><div class="opt-marker">B</div>Probabilità di A <em>dato</em> B (sapendo che B è avvenuto)</div>
+      <div class="q-opt" onclick="answer(1,2,false)"><div class="opt-marker">C</div>Probabilità di A diviso probabilità di B</div>
+      <div class="q-opt" onclick="answer(1,3,false)"><div class="opt-marker">D</div>Probabilità di B sapendo che A è avvenuto</div>
+    </div>
+    <div class="q-feedback" id="fb1"></div>
+    <div class="btn-group"><button class="btn" id="next1" onclick="nextQ(1,2)" disabled>Prossima →</button></div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="q-card" id="q2">
+    <div class="q-meta">
+      <span class="q-num">Domanda 2 / 8</span>
+      <span class="q-level facile">⭐ Facile</span>
+    </div>
+    <div class="q-text">Qual è la formula della probabilità condizionata?</div>
+    <div class="q-opts">
+      <div class="q-opt" onclick="answer(2,0,false)"><div class="opt-marker">A</div>$P(A|B) = P(A) \cdot P(B)$</div>
+      <div class="q-opt" onclick="answer(2,1,false)"><div class="opt-marker">B</div>$P(A|B) = P(A) + P(B) - P(A \cap B)$</div>
+      <div class="q-opt" onclick="answer(2,2,true)"><div class="opt-marker">C</div>$P(A|B) = \dfrac{P(A \cap B)}{P(B)}$</div>
+      <div class="q-opt" onclick="answer(2,3,false)"><div class="opt-marker">D</div>$P(A|B) = \dfrac{P(B|A)}{P(A)}$</div>
+    </div>
+    <div class="q-feedback" id="fb2"></div>
+    <div class="btn-group"><button class="btn" id="next2" onclick="nextQ(2,3)" disabled>Prossima →</button></div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="q-card" id="q3">
+    <div class="q-meta">
+      <span class="q-num">Domanda 3 / 8</span>
+      <span class="q-level facile">⭐ Facile</span>
+    </div>
+    <div class="q-context">In un mazzo di 52 carte, estrai una carta. Sai già che è rossa (cuori o quadri = 26 carte).</div>
+    <div class="q-text">Qual è la probabilità che sia un Asso, sapendo che è rossa?</div>
+    <div class="q-opts">
+      <div class="q-opt" onclick="answer(3,0,false)"><div class="opt-marker">A</div>4/52 = 1/13</div>
+      <div class="q-opt" onclick="answer(3,1,true)"><div class="opt-marker">B</div>2/26 = 1/13 (ma il "perché" è diverso!)</div>
+      <div class="q-opt" onclick="answer(3,2,false)"><div class="opt-marker">C</div>2/52 = 1/26</div>
+      <div class="q-opt" onclick="answer(3,3,false)"><div class="opt-marker">D</div>4/26 = 2/13</div>
+    </div>
+    <div class="q-feedback" id="fb3"></div>
+    <div class="btn-group"><button class="btn" id="next3" onclick="nextQ(3,4)" disabled>Prossima →</button></div>
+  </div>
+
+  <!-- Q4 -->
+  <div class="q-card" id="q4">
+    <div class="q-meta">
+      <span class="q-num">Domanda 4 / 8</span>
+      <span class="q-level medio">⭐⭐ Medio</span>
+    </div>
+    <div class="q-context">P(A) = 0.3, P(B) = 0.5, P(A∩B) = 0.15</div>
+    <div class="q-text">Calcola P(A|B) e P(B|A). Quale affermazione è corretta?</div>
+    <div class="q-opts">
+      <div class="q-opt" onclick="answer(4,0,true)"><div class="opt-marker">A</div>P(A|B) = 0.30 e P(B|A) = 0.50 — sono uguali per caso!</div>
+      <div class="q-opt" onclick="answer(4,1,false)"><div class="opt-marker">B</div>P(A|B) = 0.50 e P(B|A) = 0.30</div>
+      <div class="q-opt" onclick="answer(4,2,false)"><div class="opt-marker">C</div>P(A|B) = 0.45 e P(B|A) = 0.30</div>
+      <div class="q-opt" onclick="answer(4,3,false)"><div class="opt-marker">D</div>P(A|B) = P(B|A) sempre, per definizione</div>
+    </div>
+    <div class="q-feedback" id="fb4"></div>
+    <div class="btn-group"><button class="btn" id="next4" onclick="nextQ(4,5)" disabled>Prossima →</button></div>
+  </div>
+
+  <!-- Q5 -->
+  <div class="q-card" id="q5">
+    <div class="q-meta">
+      <span class="q-num">Domanda 5 / 8</span>
+      <span class="q-level medio">⭐⭐ Medio</span>
+    </div>
+    <div class="q-context">Una malattia colpisce l'1% della popolazione. Il test ha sensibilità 90% e specificità 95%.</div>
+    <div class="q-text">Il risultato del test è positivo. Qual è circa la probabilità di essere davvero malato?</div>
+    <div class="q-opts">
+      <div class="q-opt" onclick="answer(5,0,false)"><div class="opt-marker">A</div>~90% — il test è preciso al 90%</div>
+      <div class="q-opt" onclick="answer(5,1,false)"><div class="opt-marker">B</div>~50% — è 50 e 50</div>
+      <div class="q-opt" onclick="answer(5,2,true)"><div class="opt-marker">C</div>~15% — molto meno di quanto si pensi!</div>
+      <div class="q-opt" onclick="answer(5,3,false)"><div class="opt-marker">D</div>~1% — uguale alla prevalenza</div>
+    </div>
+    <div class="q-feedback" id="fb5"></div>
+    <div class="btn-group"><button class="btn" id="next5" onclick="nextQ(5,6)" disabled>Prossima →</button></div>
+  </div>
+
+  <!-- Q6 -->
+  <div class="q-card" id="q6">
+    <div class="q-meta">
+      <span class="q-num">Domanda 6 / 8</span>
+      <span class="q-level medio">⭐⭐ Medio</span>
+    </div>
+    <div class="q-context">Due urne: U1 ha 3 rosse e 2 blu; U2 ha 1 rossa e 4 blu. Si sceglie un'urna a caso (P=0.5 ciascuna) e si estrae una pallina rossa.</div>
+    <div class="q-text">Quale urna è più probabilmente quella scelta? Calcola P(U1|rossa).</div>
+    <div class="q-opts">
+      <div class="q-opt" onclick="answer(6,0,false)"><div class="opt-marker">A</div>P(U1|rossa) = 0.50 — sono equiprobabili</div>
+      <div class="q-opt" onclick="answer(6,1,true)"><div class="opt-marker">B</div>P(U1|rossa) = 0.75 — U1 è 3 volte più probabile</div>
+      <div class="q-opt" onclick="answer(6,2,false)"><div class="opt-marker">C</div>P(U1|rossa) = 0.60</div>
+      <div class="q-opt" onclick="answer(6,3,false)"><div class="opt-marker">D</div>P(U1|rossa) = 3/5 = 0.60</div>
+    </div>
+    <div class="q-feedback" id="fb6"></div>
+    <div class="btn-group"><button class="btn" id="next6" onclick="nextQ(6,7)" disabled>Prossima →</button></div>
+  </div>
+
+  <!-- Q7 -->
+  <div class="q-card" id="q7">
+    <div class="q-meta">
+      <span class="q-num">Domanda 7 / 8</span>
+      <span class="q-level difficile">⭐⭐⭐ Difficile</span>
+    </div>
+    <div class="q-text">Nel Problema di Monty Hall (3 porte, 1 macchina), dopo che l'host ha aperto una porta con la capra, qual è la probabilità di vincere <em>cambiando</em> porta?</div>
+    <div class="q-opts">
+      <div class="q-opt" onclick="answer(7,0,false)"><div class="opt-marker">A</div>1/2 = 50%</div>
+      <div class="q-opt" onclick="answer(7,1,true)"><div class="opt-marker">B</div>2/3 ≈ 67%</div>
+      <div class="q-opt" onclick="answer(7,2,false)"><div class="opt-marker">C</div>1/3 ≈ 33%</div>
+      <div class="q-opt" onclick="answer(7,3,false)"><div class="opt-marker">D</div>Dipende da quale porta ha aperto l'host</div>
+    </div>
+    <div class="q-feedback" id="fb7"></div>
+    <div class="btn-group"><button class="btn" id="next7" onclick="nextQ(7,8)" disabled>Prossima →</button></div>
+  </div>
+
+  <!-- Q8 -->
+  <div class="q-card" id="q8">
+    <div class="q-meta">
+      <span class="q-num">Domanda 8 / 8</span>
+      <span class="q-level difficile">⭐⭐⭐ Difficile</span>
+    </div>
+    <div class="q-context">Fabbrica A produce il 60% dei pezzi (difettoso al 2%), fabbrica B il 40% (difettoso al 5%). Un pezzo estratto è difettoso.</div>
+    <div class="q-text">Qual è la probabilità che venga dalla fabbrica B? [Usa Bayes]</div>
+    <div class="q-opts">
+      <div class="q-opt" onclick="answer(8,0,false)"><div class="opt-marker">A</div>40% — uguale alla proporzione di partenza</div>
+      <div class="q-opt" onclick="answer(8,1,false)"><div class="opt-marker">B</div>50% — è equiprobabile</div>
+      <div class="q-opt" onclick="answer(8,2,true)"><div class="opt-marker">C</div>≈ 62.5%</div>
+      <div class="q-opt" onclick="answer(8,3,false)"><div class="opt-marker">D</div>≈ 80%</div>
+    </div>
+    <div class="q-feedback" id="fb8"></div>
+    <div class="btn-group"><button class="btn" id="next8" onclick="showResult()" disabled>Vedi Risultato 🏆</button></div>
+  </div>
+
+</div>
+
+<!-- RESULT SCREEN -->
+<div class="result-screen" id="result-screen">
+  <div class="result-card">
+    <div class="result-emoji" id="res-emoji">🏆</div>
+    <div class="result-score" id="res-score">—/8</div>
+    <div class="result-label">risposte corrette</div>
+    <div class="result-title" id="res-title">—</div>
+    <div class="result-msg" id="res-msg">—</div>
+
+    <div class="badges-row" id="badges-row">
+      <div class="badge" id="b-started">
+        <div class="badge-icon">🚀</div>
+        <div class="badge-name">Curioso</div>
+      </div>
+      <div class="badge" id="b-half">
+        <div class="badge-icon">⚡</div>
+        <div class="badge-name">Metà strada</div>
+      </div>
+      <div class="badge" id="b-good">
+        <div class="badge-icon">🧮</div>
+        <div class="badge-name">Statistico</div>
+      </div>
+      <div class="badge" id="b-master">
+        <div class="badge-icon">🧠</div>
+        <div class="badge-name">Maestro Bayes</div>
+      </div>
+      <div class="badge" id="b-perfect">
+        <div class="badge-icon">👑</div>
+        <div class="badge-name">Perfetto!</div>
+      </div>
+    </div>
+
+    <div class="btn-group" style="margin-top:1.5rem">
+      <button class="btn" onclick="retryQuiz()">🔁 Riprova</button>
+      <a href="index.html"><button class="btn btn-sec">🏠 Home</button></a>
+    </div>
+  </div>
+
+  <!-- REVIEW -->
+  <div class="review-section" id="review-section" style="margin-top:2rem">
+    <div class="review-title">📋 Riepilogo Risposte</div>
+    <div id="review-list"></div>
+  </div>
+</div>
+
+<script>
+const feedbacks={
+  1:{correct:'✅ Esatto! $P(A|B)$ si legge "probabilità di A dato B" — indica che B è già avvenuto e vogliamo sapere quanto è probabile A in quel contesto.',
+     wrong:'❌ $P(A|B)$ = "probabilità di A dato B" — significa che stiamo restringendo lo spazio campionario agli eventi in cui B è vero.'},
+  2:{correct:'✅ Perfetto! La definizione fondamentale: $P(A|B) = P(A∩B)/P(B)$. Il numeratore è l\'intersezione, il denominatore è la "nuova" dimensione dello spazio.',
+     wrong:'❌ La formula corretta è $P(A|B) = P(A∩B)/P(B)$. Attenzione: al denominatore c\'è $P(B)$, non $P(A)$!'},
+  3:{correct:'✅ Bravo! Ci sono 2 Assi rossi su 26 carte rosse: $P(\\text{Asso}|\\text{rosso}) = 2/26 = 1/13$. Lo spazio campionario si restringe alle 26 carte rosse!',
+     wrong:'❌ Dato che sappiamo che la carta è rossa, lo spazio campionario si restringe a 26 carte. Ci sono 2 Assi rossi, quindi P = 2/26 = 1/13.'},
+  4:{correct:'✅ Ottimo calcolo! $P(A|B)=0.15/0.5=0.30$ e $P(B|A)=0.15/0.3=0.50$. In questo caso sono diverse ma per coincidenza numerica i valori "si scambiano"!',
+     wrong:'❌ $P(A|B)=0.15/0.5=0.30$ e $P(B|A)=0.15/0.3=0.50$. Le due prob. condizionate sono diverse — l\'ordine conta sempre!'},
+  5:{correct:'✅ Esatto e sorprendente! Con Bayes: P(mal|+)=0.01×0.90/(0.01×0.90+0.99×0.05)=0.009/0.0585≈15.4%. La bassa prevalenza "diluisce" il test positivo tra tanti falsi allarmi!',
+     wrong:'❌ Con Bayes: P(mal|+)=0.01×0.90/(0.01×0.90+0.99×0.05)≈15.4%. Il paradosso dei falsi positivi: la bassa prevalenza (1%) fa sì che la maggior parte dei positivi siano sani!'},
+  6:{correct:'✅ Perfetto! P(R|U1)=3/5, P(R|U2)=1/5. P(R)=0.5×3/5+0.5×1/5=0.4. P(U1|R)=(0.5×3/5)/0.4=0.75. U1 è 3 volte più probabile!',
+     wrong:'❌ Calcolo Bayes: P(U1|R)=(0.5×3/5)/(0.5×3/5+0.5×1/5)=0.3/0.4=0.75. Estrarre rosso è 3 volte più probabile da U1, quindi a posteriori U1 è molto più credibile.'},
+  7:{correct:'✅ Corretto! Quando scegli, hai 1/3 di probabilità. L\'host apre sempre una capra. La porta rimasta "eredita" la probabilità 2/3. Cambiando, vinci 2 volte su 3!',
+     wrong:'❌ La risposta è 2/3! La tua porta originale aveva 1/3. Le altre due insieme avevano 2/3. Dopo che l\'host ne apre una (con regole fisse), l\'altra porta "assorbe" tutta la probabilità 2/3.'},
+  8:{correct:'✅ Perfetto! P(B)=0.60×0.02+0.40×0.05=0.012+0.020=0.032. P(B|dif)=0.020/0.032≈0.625=62.5%. Anche se B produce meno pezzi, i suoi difetti pesano di più!',
+     wrong:'❌ P(difettoso) = 0.60×0.02 + 0.40×0.05 = 0.032. P(B|difettoso) = (0.40×0.05)/0.032 = 0.020/0.032 ≈ 62.5%. La fabbrica B produce il 40% dei pezzi ma il 62.5% dei difetti!'}
+};
+
+let score=0, answered={}, currentQ=1;
+const reviewData=[];
+
+function answer(qNum, optIdx, isCorrect){
+  if(answered[qNum]) return;
+  answered[qNum]=isCorrect;
+  const card=document.getElementById('q'+qNum);
+  const opts=card.querySelectorAll('.q-opt');
+  opts.forEach((o,i)=>{
+    o.classList.add('locked');
+    if(i===optIdx) o.classList.add(isCorrect?'correct':'wrong');
+    o.querySelectorAll('.opt-marker')[0].textContent=i===optIdx?(isCorrect?'✓':'✗'):'ABCD'[i];
+    if(!isCorrect){
+      // find and highlight correct
+      const correctIdx=findCorrect(qNum);
+      if(i===correctIdx) o.classList.add('correct');
+    }
+  });
+  if(isCorrect) score++;
+  document.getElementById('score-live').textContent=score;
+  const fb=document.getElementById('fb'+qNum);
+  fb.style.display='block';
+  fb.className='q-feedback '+(isCorrect?'correct-fb':'wrong-fb');
+  fb.innerHTML=isCorrect?feedbacks[qNum].correct:feedbacks[qNum].wrong;
+  document.getElementById('next'+qNum).disabled=false;
+
+  // Store review
+  reviewData.push({q:qNum, correct:isCorrect});
+
+  updateProgress(qNum);
+  if(window.MathJax) MathJax.typesetPromise();
+}
+
+function findCorrect(qNum){
+  const correctIdxMap={1:1,2:2,3:1,4:0,5:2,6:1,7:1,8:2};
+  return correctIdxMap[qNum];
+}
+
+function updateProgress(qNum){
+  document.getElementById('qp-fill').style.width=(qNum/8*100)+'%';
+  document.getElementById('q-progress-lbl').textContent='Domanda '+Math.min(qNum+1,8)+' di 8';
+}
+
+function nextQ(from, to){
+  document.getElementById('q'+from).classList.remove('active');
+  if(to<=8) document.getElementById('q'+to).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function showResult(){
+  document.getElementById('quiz-area').style.display='none';
+  const rs=document.getElementById('result-screen');
+  rs.style.display='block';
+
+  document.getElementById('res-score').textContent=score+'/8';
+  let emoji,title,msg;
+  if(score<=2){emoji='📚';title='Continua a studiare!';msg='Non preoccuparti — torna alle fasi Explore ed Explain per ripassare le formule. La probabilità condizionata richiede pratica!';}
+  else if(score<=4){emoji='🔍';title='In crescita!';msg='Buona base! Hai capito i concetti fondamentali. Riprova le domande sbagliate e usa il calcolatore nella fase Explain.';}
+  else if(score<=6){emoji='🧮';title='Bravo Statistico!';msg='Ottimo risultato! Conosci bene la probabilità condizionata e il Teorema di Bayes. Qualche punto da rivedere nei problemi applicativi.';}
+  else if(score<=7){emoji='🧠';title='Quasi Maestro!';msg='Eccellente! Hai una solida padronanza del Teorema di Bayes. Un piccolo errore non ti ferma — sei già ad alto livello!';}
+  else{emoji='👑';title='MAESTRO DI BAYES!';msg='Perfetto! Hai risposto correttamente a tutte le domande. Meriti il titolo di Maestro di Bayes — puoi già insegnarlo tu stesso!';}
+
+  document.getElementById('res-emoji').textContent=emoji;
+  document.getElementById('res-title').textContent=title;
+  document.getElementById('res-msg').textContent=msg;
+
+  // Badges
+  document.getElementById('b-started').classList.add('earned');
+  if(score>=4) document.getElementById('b-half').classList.add('earned');
+  if(score>=6) document.getElementById('b-good').classList.add('earned');
+  if(score>=7) document.getElementById('b-master').classList.add('earned');
+  if(score>=8) document.getElementById('b-perfect').classList.add('earned');
+
+  // Review
+  const rl=document.getElementById('review-list');
+  const qTexts=['Come si legge P(A|B)?','Formula della probabilità condizionata','Asso da mazzo rosso','Calcola P(A|B) e P(B|A)','Test medico con Bayes','Problema delle due urne','Monty Hall: cambiare o restare?','Fabbrica A e B — pezzo difettoso'];
+  reviewData.forEach(r=>{
+    const d=document.createElement('div');
+    d.className='review-item '+(r.correct?'ok':'ko');
+    d.innerHTML=`<div class="review-num">Domanda ${r.q}</div>
+      <div class="review-q">${qTexts[r.q-1]}</div>
+      <div class="review-ans ${r.correct?'ok':'ko'}">${r.correct?'✅ Risposta corretta':'❌ Risposta errata'}</div>`;
+    rl.appendChild(d);
+  });
+
+  if(window.MathJax) MathJax.typesetPromise();
+
+  // Track
+  const v=JSON.parse(localStorage.getItem('bayes5e-visited')||'[]');
+  if(!v.includes(4)){v.push(4);localStorage.setItem('bayes5e-visited',JSON.stringify(v));}
+}
+
+function retryQuiz(){
+  score=0; answered={}; currentQ=1; reviewData.length=0;
+  document.getElementById('score-live').textContent='0';
+  document.getElementById('qp-fill').style.width='0%';
+  document.getElementById('q-progress-lbl').textContent='Domanda 1 di 8';
+  for(let i=1;i<=8;i++){
+    const c=document.getElementById('q'+i);
+    c.classList.remove('active');
+    c.querySelectorAll('.q-opt').forEach(o=>{o.classList.remove('correct','wrong','locked');});
+    c.querySelectorAll('.opt-marker').forEach((m,j)=>{m.textContent='ABCD'[j];});
+    document.getElementById('fb'+i).style.display='none';
+    document.getElementById('next'+i).disabled=true;
+  }
+  document.getElementById('q1').classList.add('active');
+  document.getElementById('quiz-area').style.display='block';
+  document.getElementById('result-screen').style.display='none';
+  document.getElementById('review-list').innerHTML='';
+  ['b-started','b-half','b-good','b-master','b-perfect'].forEach(id=>document.getElementById(id).classList.remove('earned'));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>

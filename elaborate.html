@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🕵️ ELABORATE — CSI Matematica: Bayes nel Mondo Reale</title>
+<script>MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre']}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;900&display=swap');
+:root{--blue:#457b9d;--blue2:#90c0d8;--bg:#0f0f1a;--card:#1e1e30;--text:#e0e0f0;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+.topnav{background:#16213e;padding:.7rem 1.5rem;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--blue);position:sticky;top:0;z-index:100;}
+.topnav a{color:#aab4cc;text-decoration:none;font-size:.9rem;font-weight:700;}
+.topnav a:hover{color:var(--blue2);}
+.phase-badge{background:var(--blue);color:#fff;font-family:'Bangers',cursive;padding:4px 14px;border-radius:20px;font-size:1.1rem;letter-spacing:1px;}
+
+.hero{text-align:center;padding:2.5rem 1.5rem 1.5rem;background:linear-gradient(135deg,#0a0f1a 0%,#0f1d2a 60%,#0a0f1a 100%);border-bottom:1px solid #457b9d22;position:relative;overflow:hidden;}
+.hero::before{content:'🔍';position:absolute;font-size:10rem;opacity:.04;right:-10px;bottom:-20px;}
+.hero h1{font-family:'Bangers',cursive;font-size:clamp(2rem,7vw,4.5rem);letter-spacing:3px;color:var(--blue2);text-shadow:0 0 30px #90c0d888;line-height:1;}
+.hero p{color:#a0b8cc;max-width:600px;margin:.8rem auto 0;line-height:1.7;}
+
+.section{max-width:900px;margin:2rem auto;padding:0 1.5rem;}
+.section-title{font-family:'Bangers',cursive;font-size:1.8rem;color:var(--blue2);letter-spacing:2px;margin-bottom:.5rem;}
+.section-sub{color:#9aa0bb;font-size:.95rem;margin-bottom:1.2rem;line-height:1.6;}
+
+.card{background:var(--card);border-radius:14px;border:1px solid #457b9d22;padding:1.8rem;margin-bottom:2rem;}
+.card-title{font-family:'Bangers',cursive;font-size:1.4rem;color:var(--blue2);letter-spacing:1px;margin-bottom:.8rem;display:flex;align-items:center;gap:.6rem;}
+
+/* MEDICAL SIMULATOR */
+.med-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;}
+.med-ctrl{display:flex;flex-direction:column;gap:.4rem;}
+.med-ctrl label{font-size:.85rem;color:#9aa0bb;font-weight:700;}
+.med-ctrl input[type=range]{accent-color:var(--blue2);width:100%;}
+.med-ctrl .val{font-family:'Bangers',cursive;font-size:1.2rem;color:var(--blue2);}
+
+.result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.7rem;margin:1rem 0;}
+.rbox{background:#ffffff08;border-radius:10px;padding:.8rem;text-align:center;border:1px solid #ffffff10;}
+.rbox-val{font-family:'Bangers',cursive;font-size:1.5rem;color:var(--blue2);}
+.rbox-lbl{font-size:.75rem;color:#7b8ccc;margin-top:.2rem;}
+.rbox.highlight{border-color:#e63946;background:#e6394610;}
+.rbox.highlight .rbox-val{color:#e63946;}
+.rbox.good{border-color:#2a9d8f;background:#2a9d8f10;}
+.rbox.good .rbox-val{color:#2a9d8f;}
+
+#med-canvas{display:block;width:100%;max-width:600px;height:260px;margin:1rem auto;}
+.explanation-box{background:#1a1a2a;border-radius:10px;padding:1.2rem;font-size:.9rem;color:#c0caff;line-height:1.7;border-left:3px solid var(--blue2);}
+.explanation-box strong{color:#fff;}
+
+/* CSI */
+.csi-card{background:linear-gradient(135deg,#0f1520,#1a2030);border:2px solid #8338ec44;border-radius:14px;padding:1.8rem;margin-bottom:2rem;}
+.evidence-list{display:flex;flex-direction:column;gap:.8rem;margin:1rem 0;}
+.evidence-item{display:flex;align-items:center;gap:1rem;background:#ffffff06;border-radius:10px;padding:.8rem 1rem;}
+.ev-icon{font-size:1.5rem;flex-shrink:0;}
+.ev-label{font-weight:700;color:#c0caff;font-size:.9rem;flex:1;}
+.ev-prob{font-family:'Bangers',cursive;font-size:1.2rem;color:#8338ec;}
+.ev-toggle{background:#8338ec;color:#fff;border:none;border-radius:6px;padding:4px 12px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;}
+.ev-toggle.on{background:#2a9d8f;}
+.posterior-display{background:#ffffff06;border-radius:12px;padding:1.2rem;text-align:center;margin-top:1rem;}
+.posterior-val{font-family:'Bangers',cursive;font-size:3.5rem;color:#8338ec;transition:color .3s;}
+.posterior-val.high{color:#e63946;}
+.posterior-label{color:#9aa0bb;font-size:.9rem;}
+#posterior-bar-wrap{background:#1a1a30;border-radius:20px;height:18px;margin-top:.8rem;overflow:hidden;}
+#posterior-bar{height:100%;border-radius:20px;background:linear-gradient(90deg,#2a9d8f,#8338ec,#e63946);width:5%;transition:width .5s;}
+
+/* SPAM */
+.spam-demo{background:#1a1205;border:1px solid #f4a26122;border-radius:12px;padding:1.5rem;margin-bottom:2rem;}
+.email-preview{background:#fff;border-radius:8px;padding:1rem 1.2rem;color:#1a1a1a;font-size:.9rem;line-height:1.7;margin:1rem 0;position:relative;}
+.email-preview .subj{font-weight:900;border-bottom:1px solid #ddd;padding-bottom:.4rem;margin-bottom:.5rem;}
+.spam-tag{position:absolute;top:10px;right:10px;padding:3px 10px;border-radius:10px;font-size:.75rem;font-weight:800;}
+.spam-tag.spam{background:#e63946;color:#fff;}
+.spam-tag.safe{background:#2a9d8f;color:#fff;}
+.word-badges{display:flex;flex-wrap:wrap;gap:.4rem;margin:.8rem 0;}
+.word-badge{padding:4px 12px;border-radius:20px;font-size:.8rem;font-weight:700;cursor:pointer;border:2px solid;transition:all .2s;}
+.word-badge.red{border-color:#e63946;color:#e63946;background:#e6394610;}
+.word-badge.green{border-color:#2a9d8f;color:#2a9d8f;background:#2a9d8f10;}
+.word-badge.neu{border-color:#7b8ccc;color:#7b8ccc;background:#7b8ccc10;}
+.spam-result{background:#ffffff08;border-radius:8px;padding:.8rem;text-align:center;font-size:1rem;font-weight:700;color:#c0caff;min-height:2rem;}
+
+.btn{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:.7rem 1.6rem;font-size:1rem;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;transition:all .2s;}
+.btn:hover{filter:brightness(1.2);transform:translateY(-2px);}
+.btn-sec{background:#334;color:#c0caff;border:1px solid #445;}
+.btn-group{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;margin-top:1rem;}
+
+.formula-box{background:#0f1520;border:2px solid var(--blue);border-radius:10px;padding:1rem;text-align:center;margin:1rem 0;}
+.formula-box .big{font-size:1.2rem;color:#fff;}
+.formula-box .note{font-size:.85rem;color:#7b9a98;margin-top:.4rem;}
+
+.nav-footer{max-width:900px;margin:2rem auto 3rem;padding:0 1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;}
+.nav-footer a{text-decoration:none;}
+
+@media(max-width:540px){.med-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="explain.html">← Explain</a>
+  <span class="phase-badge">🕵️ Fase 4 — ELABORATE</span>
+  <a href="evaluate.html">Evaluate →</a>
+</nav>
+
+<div class="hero">
+  <h1>CSI MATEMATICA</h1>
+  <p>Bayes non è solo teoria — è uno strumento reale. Diagnosi mediche, indagini forensi, filtri antispam. Sei il detective dei dati: usa il Teorema di Bayes per risolvere casi veri.</p>
+</div>
+
+<!-- CASO 1: TEST MEDICO -->
+<div class="section">
+  <div class="section-title">🏥 Caso 1 — Il Test Medico</div>
+  <div class="section-sub">Un test diagnostico non è mai perfetto. Regola i parametri e scopri l'effetto sorprendente dei "falsi positivi" — uno dei risultati più contro-intuitivi della statistica medica.</div>
+
+  <div class="card">
+    <div class="card-title">🔬 Simulatore Test Diagnostico</div>
+
+    <div class="med-grid">
+      <div class="med-ctrl">
+        <label>Prevalenza della malattia: <span class="val" id="prev-v">1%</span></label>
+        <input type="range" id="sl-prev" min="0.001" max="0.5" step="0.001" value="0.01" oninput="calcMed()">
+        <div style="font-size:.8rem;color:#7b8ccc">% di persone malate nella popolazione</div>
+      </div>
+      <div class="med-ctrl">
+        <label>Sensibilità (P(+|malato)): <span class="val" id="sens-v">95%</span></label>
+        <input type="range" id="sl-sens" min="0.5" max="0.999" step="0.001" value="0.95" oninput="calcMed()">
+        <div style="font-size:.8rem;color:#7b8ccc">probabilità di risultato positivo se malato</div>
+      </div>
+      <div class="med-ctrl">
+        <label>Specificità (P(−|sano)): <span class="val" id="spec-v">95%</span></label>
+        <input type="range" id="sl-spec" min="0.5" max="0.999" step="0.001" value="0.95" oninput="calcMed()">
+        <div style="font-size:.8rem;color:#7b8ccc">probabilità di risultato negativo se sano</div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;">
+        <div style="text-align:center;background:#ffffff06;border-radius:10px;padding:1rem;width:100%;">
+          <div style="font-size:.85rem;color:#9aa0bb;">Falso Positivo Rate</div>
+          <div style="font-family:'Bangers',cursive;font-size:1.8rem;color:#e63946" id="fpr-v">—</div>
+          <div style="font-size:.75rem;color:#7b8ccc">1 − Specificità</div>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="med-canvas" width="600" height="260"></canvas>
+
+    <div class="result-grid">
+      <div class="rbox good"><div class="rbox-val" id="r-vp">—</div><div class="rbox-lbl">Veri Positivi</div></div>
+      <div class="rbox highlight"><div class="rbox-val" id="r-fp">—</div><div class="rbox-lbl">Falsi Positivi ⚠️</div></div>
+      <div class="rbox"><div class="rbox-val" id="r-vn">—</div><div class="rbox-lbl">Veri Negativi</div></div>
+      <div class="rbox"><div class="rbox-val" id="r-fn">—</div><div class="rbox-lbl">Falsi Negativi</div></div>
+      <div class="rbox good" style="grid-column:span 2"><div class="rbox-val" id="r-ppv">—</div><div class="rbox-lbl">P(malato | test+) — Bayes!</div></div>
+    </div>
+
+    <div class="explanation-box" id="med-explain">
+      Regola i cursori per vedere il risultato...
+    </div>
+
+    <div class="formula-box" style="margin-top:1.2rem">
+      <div class="big">$$P(\text{malato}|+) = \frac{P(\text{prev}) \cdot P(+|\text{malato})}{P(\text{prev}) \cdot P(+|\text{malato}) + P(\overline{\text{prev}}) \cdot P(+|\text{sano})}$$</div>
+      <div class="note">Il Teorema di Bayes applicato alla diagnosi medica</div>
+    </div>
+  </div>
+</div>
+
+<!-- CASO 2: CSI -->
+<div class="section">
+  <div class="section-title">🔍 Caso 2 — CSI: Aggiornamento delle Evidenze</div>
+  <div class="section-sub">Un crimine è stato commesso. Ci sono 3 sospettati. Man mano che emergono prove, la probabilità di colpevolezza si aggiorna. Attiva o disattiva le prove e vedi come cambia il giudizio bayesiano.</div>
+
+  <div class="csi-card">
+    <div style="font-family:'Bangers',cursive;font-size:1.4rem;color:#b57fff;margin-bottom:1rem;">🚨 IL CASO: Chi ha rubato il tramezzino dalla sala professori?</div>
+    <p style="color:#c0b8e0;font-size:.9rem;margin-bottom:1.2rem;line-height:1.6">Il sospettato principale è <strong>Mario</strong>. La probabilità iniziale che sia lui il colpevole è del 5% (ci sono molti studenti). Man mano che emergono prove, aggiorna il calcolo con Bayes.</p>
+
+    <div class="evidence-list" id="evidence-list">
+      <div class="evidence-item">
+        <div class="ev-icon">🧥</div>
+        <div>
+          <div class="ev-label">Capello trovato sulla scena</div>
+          <div style="font-size:.8rem;color:#9aa0bb">P(capello|Mario colp.)=0.8 · P(capello|Mario innoc.)=0.1</div>
+        </div>
+        <div class="ev-prob" id="ev-mult-0">×8.0</div>
+        <button class="ev-toggle" id="ev-btn-0" onclick="toggleEv(0)">Attiva</button>
+      </div>
+      <div class="evidence-item">
+        <div class="ev-icon">📹</div>
+        <div>
+          <div class="ev-label">Videocamera lo inquadra vicino</div>
+          <div style="font-size:.8rem;color:#9aa0bb">P(video|Mario colp.)=0.7 · P(video|Mario innoc.)=0.3</div>
+        </div>
+        <div class="ev-prob" id="ev-mult-1">×2.3</div>
+        <button class="ev-toggle" id="ev-btn-1" onclick="toggleEv(1)">Attiva</button>
+      </div>
+      <div class="evidence-item">
+        <div class="ev-icon">🧂</div>
+        <div>
+          <div class="ev-label">Briciole di tramezzino nel suo zaino</div>
+          <div style="font-size:.8rem;color:#9aa0bb">P(briciole|Mario colp.)=0.9 · P(briciole|Mario innoc.)=0.4</div>
+        </div>
+        <div class="ev-prob" id="ev-mult-2">×2.25</div>
+        <button class="ev-toggle" id="ev-btn-2" onclick="toggleEv(2)">Attiva</button>
+      </div>
+      <div class="evidence-item">
+        <div class="ev-icon">🤝</div>
+        <div>
+          <div class="ev-label">Ha un alibi (era in biblioteca)</div>
+          <div style="font-size:.8rem;color:#9aa0bb">P(alibi|Mario colp.)=0.1 · P(alibi|Mario innoc.)=0.7 — PROVA A FAVORE!</div>
+        </div>
+        <div class="ev-prob" id="ev-mult-3" style="color:#2a9d8f">÷7.0</div>
+        <button class="ev-toggle" id="ev-btn-3" onclick="toggleEv(3)">Attiva</button>
+      </div>
+    </div>
+
+    <div class="posterior-display">
+      <div class="posterior-val" id="post-val">5.0%</div>
+      <div class="posterior-label">P(Mario colpevole | prove attive)</div>
+      <div id="posterior-bar-wrap"><div id="posterior-bar"></div></div>
+      <div style="font-size:.85rem;color:#9aa0bb;margin-top:.5rem" id="post-verdict">⚖️ Probabilità iniziale: nessuna prova attiva</div>
+    </div>
+  </div>
+</div>
+
+<!-- CASO 3: SPAM -->
+<div class="section">
+  <div class="section-title">📧 Caso 3 — Il Filtro Antispam Naïve Bayes</div>
+  <div class="section-sub">Gmail, Outlook, ogni sistema di posta usa Bayes per filtrare lo spam. Clicca sulle parole dell'email per vedere come cambia la probabilità che sia spam.</div>
+
+  <div class="spam-demo">
+    <div class="card-title" style="color:#f4a261">📬 Email ricevuta — è spam?</div>
+    <div class="email-preview" id="email-prev">
+      <div class="subj">OGGETTO: <span id="email-subj">Hai vinto €5.000! Clicca subito!</span></div>
+      <div id="email-body">Caro utente, congratulazioni! Sei stato selezionato per ricevere un premio esclusivo. Invia i tuoi dati bancari per riscuotere immediatamente. Offerta limitata!</div>
+      <div class="spam-tag spam" id="spam-verdict-tag">SPAM?</div>
+    </div>
+
+    <div style="font-size:.9rem;color:#9aa0bb;margin-bottom:.5rem;font-weight:700;">Clicca sulle parole per includere/escludere dal calcolo:</div>
+    <div class="word-badges" id="word-badges"></div>
+
+    <div class="spam-result" id="spam-result">Seleziona alcune parole per calcolare...</div>
+
+    <div style="font-size:.85rem;color:#7b8ccc;margin-top:.8rem;font-style:italic">
+      💡 Naïve Bayes assume (in modo "ingenuo") che le parole siano indipendenti tra loro — ma funziona sorprendentemente bene in pratica!
+    </div>
+  </div>
+</div>
+
+<div class="nav-footer">
+  <a href="explain.html"><button class="btn btn-sec">← Explain</button></a>
+  <div style="text-align:center;color:#7b8ccc;font-size:.9rem;">Ottimo lavoro da detective!<br>Ora <strong>autovalutati</strong>.</div>
+  <a href="evaluate.html"><button class="btn">Evaluate → Quiz Finale</button></a>
+</div>
+
+<script>
+// ── MEDICO ──
+function calcMed(){
+  const prev=+document.getElementById('sl-prev').value;
+  const sens=+document.getElementById('sl-sens').value;
+  const spec=+document.getElementById('sl-spec').value;
+  const fpr=1-spec;
+
+  document.getElementById('prev-v').textContent=(prev*100).toFixed(1)+'%';
+  document.getElementById('sens-v').textContent=(sens*100).toFixed(1)+'%';
+  document.getElementById('spec-v').textContent=(spec*100).toFixed(1)+'%';
+  document.getElementById('fpr-v').textContent=(fpr*100).toFixed(1)+'%';
+
+  // Per 10000 persone
+  const N=10000;
+  const malati=Math.round(N*prev), sani=N-malati;
+  const vp=Math.round(malati*sens), fn=malati-vp;
+  const vn=Math.round(sani*spec), fp=sani-vn;
+  const totPos=vp+fp;
+  const ppv=totPos>0?vp/totPos:0;
+
+  document.getElementById('r-vp').textContent=vp;
+  document.getElementById('r-fp').textContent=fp;
+  document.getElementById('r-vn').textContent=vn;
+  document.getElementById('r-fn').textContent=fn;
+  document.getElementById('r-ppv').textContent=(ppv*100).toFixed(1)+'%';
+
+  // Explanation
+  let msg='';
+  if(ppv<0.5){
+    msg=`⚠️ <strong>Sorprendente!</strong> Con una prevalenza del ${(prev*100).toFixed(1)}%, anche con un test al ${(sens*100).toFixed(0)}% di accuratezza, solo <strong>${(ppv*100).toFixed(1)}%</strong> dei test positivi è davvero malato! Su ${totPos} positivi, <strong>${fp} sono falsi allarmi</strong>. Questo è il motivo per cui i test di massa su malattie rare sono delicati.`;
+  } else {
+    msg=`✅ Con una prevalenza del ${(prev*100).toFixed(1)}%, il valore predittivo positivo è <strong>${(ppv*100).toFixed(1)}%</strong>. Su ${totPos} test positivi, ${vp} sono veri malati e ${fp} sono falsi positivi.`;
+  }
+  document.getElementById('med-explain').innerHTML=msg;
+
+  // Canvas
+  drawMedCanvas(vp,fp,vn,fn,N);
+  if(window.MathJax) MathJax.typesetPromise();
+}
+
+function drawMedCanvas(vp,fp,vn,fn,N){
+  const canvas=document.getElementById('med-canvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0f1520'; ctx.fillRect(0,0,W,H);
+
+  // Treemap style: 4 blocks
+  const total=vp+fp+vn+fn;
+  const areas=[
+    {v:vp,c:'#2a9d8f',l:'Veri\nPositivi',t:vp},
+    {v:fp,c:'#e63946',l:'Falsi\nPositivi ⚠️',t:fp},
+    {v:vn,c:'#457b9d',l:'Veri\nNegativi',t:vn},
+    {v:fn,c:'#f4a261',l:'Falsi\nNegativi',t:fn}
+  ];
+  const pad=4;
+  let x=pad;
+  areas.forEach(a=>{
+    const w=Math.max(2,(a.v/total)*(W-8));
+    ctx.fillStyle=a.c+'88'; ctx.fillRect(x,pad,w,H-2*pad);
+    ctx.strokeStyle=a.c; ctx.lineWidth=2; ctx.strokeRect(x,pad,w,H-2*pad);
+    if(w>40){
+      ctx.font='bold 12px Nunito'; ctx.fillStyle='#fff'; ctx.textAlign='center';
+      const lines=a.l.split('\n');
+      lines.forEach((ln,i)=>ctx.fillText(ln,x+w/2,H/2-8+i*16));
+      ctx.font='Bangers 18px Bangers'; ctx.fillStyle='#fff';
+      ctx.fillText(a.t,x+w/2,H/2+30);
+    }
+    x+=w+pad;
+  });
+  ctx.font='11px Nunito'; ctx.fillStyle='#7b8ccc'; ctx.textAlign='left';
+  ctx.fillText('(su '+N+' persone esaminate)',pad,H-4);
+}
+
+// ── CSI ──
+const evidences=[
+  {active:false,lrTrue:0.8,lrFalse:0.1},
+  {active:false,lrTrue:0.7,lrFalse:0.3},
+  {active:false,lrTrue:0.9,lrFalse:0.4},
+  {active:false,lrTrue:0.1,lrFalse:0.7}
+];
+let prior=0.05;
+
+function toggleEv(i){
+  evidences[i].active=!evidences[i].active;
+  const btn=document.getElementById('ev-btn-'+i);
+  btn.textContent=evidences[i].active?'Disattiva':'Attiva';
+  btn.classList.toggle('on',evidences[i].active);
+  updateCSI();
+}
+
+function updateCSI(){
+  let p=prior;
+  evidences.forEach(e=>{
+    if(e.active){
+      const pB=p*e.lrTrue+(1-p)*e.lrFalse;
+      p=pB>0?(p*e.lrTrue)/pB:p;
+    }
+  });
+  const pct=(p*100).toFixed(1);
+  const el=document.getElementById('post-val');
+  el.textContent=pct+'%';
+  el.className='posterior-val'+(p>0.5?' high':'');
+  document.getElementById('posterior-bar').style.width=Math.min(100,p*100)+'%';
+  let verdict='⚖️ ';
+  if(p<0.1) verdict+='Poco sospettato';
+  else if(p<0.3) verdict+='Sospettato — servono più prove';
+  else if(p<0.6) verdict+='Forte sospetto!';
+  else if(p<0.9) verdict+='Molto probabile colpevole';
+  else verdict+='⚠️ Probabilità altissima — ma serve certezza legale!';
+  document.getElementById('post-verdict').textContent=verdict;
+}
+updateCSI();
+
+// ── SPAM ──
+const spamWords=[
+  {word:'hai vinto',pSpam:0.95,pHam:0.01},
+  {word:'€5.000',pSpam:0.85,pHam:0.05},
+  {word:'clicca subito',pSpam:0.90,pHam:0.02},
+  {word:'congratulazioni',pSpam:0.80,pHam:0.15},
+  {word:'dati bancari',pSpam:0.98,pHam:0.001},
+  {word:'premio',pSpam:0.75,pHam:0.10},
+  {word:'caro utente',pSpam:0.70,pHam:0.20},
+  {word:'offerta',pSpam:0.65,pHam:0.25},
+  {word:'immediatamente',pSpam:0.60,pHam:0.15},
+  {word:'esclusivo',pSpam:0.55,pHam:0.20}
+];
+const activeWords=new Set();
+
+function renderSpamBadges(){
+  const cont=document.getElementById('word-badges');
+  cont.innerHTML='';
+  spamWords.forEach((w,i)=>{
+    const d=document.createElement('div');
+    const isActive=activeWords.has(i);
+    let cls=isActive?(w.pSpam>0.5?'red':'green'):'neu';
+    d.className='word-badge '+cls;
+    d.textContent=(isActive?'✓ ':'')+'"'+w.word+'"';
+    d.onclick=()=>{
+      if(activeWords.has(i)) activeWords.delete(i); else activeWords.add(i);
+      renderSpamBadges(); calcSpam();
+    };
+    cont.appendChild(d);
+  });
+}
+
+function calcSpam(){
+  if(activeWords.size===0){document.getElementById('spam-result').textContent='Seleziona alcune parole per calcolare...';return;}
+  let pSpam=0.5, pHam=0.5;
+  activeWords.forEach(i=>{
+    pSpam*=spamWords[i].pSpam;
+    pHam*=spamWords[i].pHam;
+  });
+  const tot=pSpam+pHam;
+  const prob=tot>0?pSpam/tot:0;
+  const el=document.getElementById('spam-result');
+  el.style.color=prob>0.7?'#e63946':'#2a9d8f';
+  el.textContent=`P(spam | parole selezionate) = ${(prob*100).toFixed(1)}% ${prob>0.7?'🔴 SPAM!':'✅ Probabilmente sicura'}`;
+  document.getElementById('spam-verdict-tag').textContent=prob>0.5?'SPAM':'SAFE';
+  document.getElementById('spam-verdict-tag').className='spam-tag '+(prob>0.5?'spam':'safe');
+}
+
+renderSpamBadges();
+calcMed();
+
+// Track
+const v=JSON.parse(localStorage.getItem('bayes5e-visited')||'[]');
+if(!v.includes(3)){v.push(3);localStorage.setItem('bayes5e-visited',JSON.stringify(v));}
+</script>
+</body>
+</html>

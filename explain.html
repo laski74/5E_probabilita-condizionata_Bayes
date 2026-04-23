@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📐 EXPLAIN — La Teoria: Bayes Step-by-Step</title>
+<script>MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre']}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;900&display=swap');
+:root{--teal:#2a9d8f;--bg:#0f0f1a;--card:#1e1e30;--text:#e0e0f0;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+.topnav{background:#16213e;padding:.7rem 1.5rem;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--teal);position:sticky;top:0;z-index:100;}
+.topnav a{color:#aab4cc;text-decoration:none;font-size:.9rem;font-weight:700;}
+.topnav a:hover{color:var(--teal);}
+.phase-badge{background:var(--teal);color:#fff;font-family:'Bangers',cursive;padding:4px 14px;border-radius:20px;font-size:1.1rem;letter-spacing:1px;}
+
+.hero{text-align:center;padding:2.5rem 1.5rem 1.5rem;background:linear-gradient(135deg,#0a1a18 0%,#0f2a26 60%,#0a1a18 100%);border-bottom:1px solid #2a9d8f22;}
+.hero h1{font-family:'Bangers',cursive;font-size:clamp(2rem,7vw,4.5rem);letter-spacing:3px;color:var(--teal);text-shadow:0 0 30px #2a9d8f88;line-height:1;}
+.hero p{color:#a0c8c4;max-width:600px;margin:.8rem auto 0;line-height:1.7;}
+
+.section{max-width:860px;margin:2rem auto;padding:0 1.5rem;}
+.section-title{font-family:'Bangers',cursive;font-size:1.8rem;color:var(--teal);letter-spacing:2px;margin-bottom:.5rem;}
+
+/* STEP DERIVATION */
+.deriv-card{background:var(--card);border-radius:14px;border:1px solid #2a9d8f22;overflow:hidden;margin-bottom:2rem;}
+.deriv-header{background:linear-gradient(135deg,#0f2a26,#1a3a34);padding:1.2rem 1.8rem;display:flex;align-items:center;gap:1rem;}
+.deriv-num{background:var(--teal);color:#fff;font-family:'Bangers',cursive;font-size:1.4rem;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.deriv-title{color:#a0e8e0;font-size:1.1rem;font-weight:800;}
+.deriv-body{padding:1.5rem 1.8rem;}
+.deriv-body p{color:#c0d8d4;line-height:1.8;font-size:.95rem;margin-bottom:.8rem;}
+.formula-box{background:linear-gradient(135deg,#0f1a20,#0a1520);border:2px solid var(--teal);border-radius:10px;padding:1.2rem;text-align:center;margin:1rem 0;}
+.formula-box.highlight{border-color:#f4a261;background:linear-gradient(135deg,#1a1005,#0f0e02);}
+.big{font-size:1.3rem;color:#fff;}
+.note{font-size:.85rem;color:#7b9a98;font-style:italic;margin-top:.5rem;}
+.formula-hint{font-size:.9rem;color:#8ab4b0;margin-top:.5rem;}
+
+/* ANIMATED DERIVATION */
+.step-anim{display:none;} .step-anim.visible{display:block;animation:fadeSlide .4s ease;}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+.btn{background:var(--teal);color:#fff;border:none;border-radius:8px;padding:.7rem 1.6rem;font-size:1rem;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;transition:all .2s;}
+.btn:hover{filter:brightness(1.1);transform:translateY(-2px);}
+.btn-sec{background:#334;color:#c0caff;border:1px solid #445;}
+.btn-group{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;margin-top:1rem;}
+
+/* COMPARISON TABLE */
+.comp-table{width:100%;border-collapse:collapse;margin:1rem 0;}
+.comp-table th{background:var(--teal);color:#fff;padding:.7rem 1rem;text-align:left;font-size:.9rem;}
+.comp-table td{padding:.7rem 1rem;border-bottom:1px solid #2a9d8f22;font-size:.9rem;color:#c0d8d4;}
+.comp-table tr:nth-child(even) td{background:#ffffff05;}
+.comp-table .formula-cell{font-family:monospace;color:#f4a261;font-size:.85rem;}
+
+/* INTERACTIVE FORMULA */
+.interactive-formula{background:linear-gradient(135deg,#0f1a28,#091224);border:2px solid #457b9d;border-radius:14px;padding:1.8rem;margin-bottom:2rem;}
+.if-title{font-family:'Bangers',cursive;font-size:1.3rem;color:#90c0d8;letter-spacing:1px;margin-bottom:1rem;}
+.if-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1rem;}
+.if-row{display:flex;flex-direction:column;gap:.3rem;}
+.if-row label{font-size:.85rem;color:#9aa0bb;font-weight:700;}
+.if-row input{background:#0f1a28;border:1px solid #457b9d44;border-radius:6px;padding:.5rem .8rem;color:#c0caff;font-size:.95rem;font-family:'Nunito',sans-serif;width:100%;}
+.if-result{background:#0a1520;border-radius:10px;padding:1rem;text-align:center;}
+.if-result .res-val{font-family:'Bangers',cursive;font-size:2.5rem;color:var(--teal);}
+.if-result .res-lbl{font-size:.85rem;color:#7b9a98;margin-top:.2rem;}
+.if-steps{margin-top:1rem;display:flex;flex-direction:column;gap:.4rem;}
+.if-step{background:#ffffff06;border-radius:6px;padding:.5rem .8rem;font-size:.9rem;color:#9aa0bb;}
+.if-step span{color:#c0caff;font-weight:700;}
+
+/* CURIOSITY BOX */
+.curiosity{background:linear-gradient(135deg,#1e1235,#14082a);border:1px solid #8338ec33;border-left:4px solid #8338ec;border-radius:12px;padding:1.5rem;margin-bottom:2rem;}
+.curiosity h3{color:#b57fff;font-family:'Bangers',cursive;font-size:1.3rem;letter-spacing:1px;margin-bottom:.6rem;}
+.curiosity p{color:#c0b8e0;line-height:1.7;font-size:.95rem;}
+
+/* DSA NOTE */
+.dsa-note{background:#1a1a0a;border:1px solid #f4a26144;border-radius:10px;padding:1.2rem 1.5rem;margin-bottom:1.5rem;display:flex;gap:.8rem;align-items:flex-start;}
+.dsa-icon{font-size:1.5rem;flex-shrink:0;}
+.dsa-text{font-size:.9rem;color:#d0c880;line-height:1.6;}
+
+.nav-footer{max-width:860px;margin:2rem auto 3rem;padding:0 1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;}
+.nav-footer a{text-decoration:none;}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="explore.html">← Explore</a>
+  <span class="phase-badge">📐 Fase 3 — EXPLAIN</span>
+  <a href="elaborate.html">Elaborate →</a>
+</nav>
+
+<div class="hero">
+  <h1>LA TEORIA FORMALE</h1>
+  <p>Definizioni, formule, derivazioni passo dopo passo. Ogni concetto è costruito sul precedente — come mattoni. Segui la derivazione animata del Teorema di Bayes.</p>
+</div>
+
+<div class="section">
+  <!-- DSA NOTE -->
+  <div class="dsa-note">
+    <div class="dsa-icon">💡</div>
+    <div class="dsa-text"><strong>Come leggere questa pagina:</strong> ogni formula è prima spiegata a parole, poi in simboli. I riquadri arancioni sono le formule più importanti da ricordare. I pulsanti "▶ Step successivo" ti permettono di procedere al tuo ritmo.</div>
+  </div>
+
+  <!-- DEFINIZIONE 1 -->
+  <div class="section-title">📖 Definizioni Fondamentali</div>
+
+  <div class="deriv-card">
+    <div class="deriv-header">
+      <div class="deriv-num">1</div>
+      <div class="deriv-title">Probabilità Condizionata — Definizione</div>
+    </div>
+    <div class="deriv-body">
+      <p><strong>Parole semplici:</strong> "La probabilità che avvenga A, sapendo che B è già avvenuto (o è certo che avvenga)."</p>
+      <p>Quando riceviamo nuove informazioni, il nostro <em>spazio campionario si restringe</em>: non guardiamo più tutti i possibili esiti, ma solo quelli compatibili con B.</p>
+      <div class="formula-box highlight">
+        <div class="big">$$P(A|B) = \frac{P(A \cap B)}{P(B)} \qquad \text{con } P(B) > 0$$</div>
+        <div class="note">Si legge: "probabilità di A dato B"</div>
+      </div>
+      <p><strong>Interpretazione geometrica:</strong> nel diagramma di Venn, P(A|B) è la "fetta" di B occupata da A∩B.</p>
+      <div class="formula-box">
+        <div class="big">$$P(A|B) = \frac{|A \cap B|}{|B|} \quad \text{(se gli esiti sono equiprobabili)}$$</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROPRIETÀ -->
+  <div class="deriv-card">
+    <div class="deriv-header">
+      <div class="deriv-num">2</div>
+      <div class="deriv-title">Proprietà e Regola del Prodotto</div>
+    </div>
+    <div class="deriv-body">
+      <p>Dalla definizione si ricava immediatamente la <strong>regola del prodotto</strong>:</p>
+      <div class="formula-box highlight">
+        <div class="big">$$P(A \cap B) = P(B) \cdot P(A|B) = P(A) \cdot P(B|A)$$</div>
+        <div class="note">Fondamentale! Moltiplica le probabilità lungo i rami dell'albero.</div>
+      </div>
+      <p><strong>Nota importante:</strong> in generale, P(A|B) ≠ P(B|A). L'ordine conta!</p>
+      <p style="margin-top:.5rem;color:#8ab4b0;font-style:italic">Esempio: P(pioggia | nuvole) ≠ P(nuvole | pioggia). Se piove ci sono sicuramente nuvole, ma se ci sono nuvole non è detto che piova.</p>
+    </div>
+  </div>
+
+  <!-- FORMULA PROBABILITÀ TOTALI — ANIMATA -->
+  <div class="section-title" style="margin-top:2rem">🧮 Derivazione Animata del Teorema di Bayes</div>
+  <p style="color:#9aa0bb;margin-bottom:1.2rem;font-size:.95rem">Clicca <strong>"▶ Step successivo"</strong> per costruire il teorema mattone dopo mattone.</p>
+
+  <div class="deriv-card" id="bayes-deriv">
+    <div class="deriv-header">
+      <div class="deriv-num">🎯</div>
+      <div class="deriv-title">Costruiamo il Teorema di Bayes — Passo dopo Passo</div>
+    </div>
+    <div class="deriv-body">
+      <!-- Step 0 sempre visibile -->
+      <div class="step-anim visible" id="s0">
+        <p><strong>Contesto:</strong> Abbiamo due eventi A e B. Conosciamo P(A), P(B|A) e P(B|Aᶜ). Vogliamo trovare P(A|B) — la probabilità "inversa".</p>
+        <div class="formula-box">
+          <div class="big">Obiettivo: trovare $P(A|B)$ partendo da $P(B|A)$</div>
+          <div class="formula-hint">Questo è il "cuore" del ragionamento bayesiano: invertire la causalità!</div>
+        </div>
+      </div>
+      <!-- Step 1 -->
+      <div class="step-anim" id="s1">
+        <p><strong>Passo 1 — Dalla definizione:</strong></p>
+        <div class="formula-box">
+          <div class="big">$$P(A|B) = \frac{P(A \cap B)}{P(B)}$$</div>
+          <div class="formula-hint">Punto di partenza: la definizione di prob. condizionata</div>
+        </div>
+      </div>
+      <!-- Step 2 -->
+      <div class="step-anim" id="s2">
+        <p><strong>Passo 2 — Espandiamo il numeratore</strong> con la regola del prodotto:</p>
+        <div class="formula-box">
+          <div class="big">$$P(A \cap B) = P(A) \cdot P(B|A)$$</div>
+          <div class="formula-hint">Moltiplichiamo lungo il ramo A → B dell'albero</div>
+        </div>
+      </div>
+      <!-- Step 3 -->
+      <div class="step-anim" id="s3">
+        <p><strong>Passo 3 — Espandiamo il denominatore</strong> con la formula delle probabilità totali:</p>
+        <div class="formula-box">
+          <div class="big">$$P(B) = P(A)\cdot P(B|A) + P(A^c)\cdot P(B|A^c)$$</div>
+          <div class="formula-hint">B può avvenire in due modi: tramite A o tramite Aᶜ</div>
+        </div>
+      </div>
+      <!-- Step 4 — BAYES -->
+      <div class="step-anim" id="s4">
+        <p><strong>Passo 4 — Sostituiamo</strong> numeratore e denominatore:</p>
+        <div class="formula-box highlight">
+          <div class="big">$$\boxed{P(A|B) = \frac{P(A) \cdot P(B|A)}{P(A) \cdot P(B|A) + P(A^c) \cdot P(B|A^c)}}$$</div>
+          <div class="note">🎉 Questo è il <strong>Teorema di Bayes</strong>!</div>
+        </div>
+      </div>
+      <!-- Step 5 — Forma compatta -->
+      <div class="step-anim" id="s5">
+        <p><strong>Forma compatta</strong> (con n ipotesi A₁, A₂, … Aₙ):</p>
+        <div class="formula-box highlight">
+          <div class="big">$$P(A_i|B) = \frac{P(A_i) \cdot P(B|A_i)}{\displaystyle\sum_{j=1}^{n} P(A_j) \cdot P(B|A_j)}$$</div>
+          <div class="formula-hint"><strong>Numeratore:</strong> probabilità a priori × verosimiglianza &nbsp;|&nbsp; <strong>Denominatore:</strong> normalizzazione</div>
+        </div>
+        <p style="margin-top:.8rem;color:#a0c8c4"><strong>La "magia" di Bayes:</strong> aggiorniamo le nostre credenze (prior) alla luce di nuove evidenze (B) per ottenere la probabilità a posteriori.</p>
+      </div>
+      <!-- Bottone avanzamento -->
+      <div class="btn-group">
+        <button class="btn" id="btn-next" onclick="nextStep()">▶ Step successivo</button>
+        <button class="btn btn-sec" onclick="resetSteps()">🔁 Ricomincia</button>
+      </div>
+      <div style="text-align:center;color:#7b9a98;font-size:.85rem;margin-top:.5rem" id="step-indicator">Step 0 / 5</div>
+    </div>
+  </div>
+
+  <!-- TERMINOLOGIA -->
+  <div class="section-title">📚 Dizionario del Teorema di Bayes</div>
+  <div class="deriv-card">
+    <div class="deriv-body">
+      <table class="comp-table">
+        <tr><th>Termine</th><th>Formula</th><th>Significato</th></tr>
+        <tr><td><strong>Probabilità a priori</strong> (prior)</td><td class="formula-cell">P(A)</td><td>Credenza iniziale <em>prima</em> di osservare B</td></tr>
+        <tr><td><strong>Verosimiglianza</strong> (likelihood)</td><td class="formula-cell">P(B|A)</td><td>Quanto è probabile osservare B se A è vera</td></tr>
+        <tr><td><strong>Probabilità totale</strong></td><td class="formula-cell">P(B)</td><td>Probabilità dell'evidenza B in tutti i casi</td></tr>
+        <tr><td><strong>Probabilità a posteriori</strong> (posterior)</td><td class="formula-cell">P(A|B)</td><td>Credenza <em>aggiornata</em> dopo aver osservato B</td></tr>
+      </table>
+      <div class="formula-box" style="margin-top:1rem">
+        <div class="big">$$\text{posteriori} = \frac{\text{prior} \times \text{likelihood}}{\text{evidenza}}$$</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALCOLATORE INTERATTIVO -->
+  <div class="section-title" style="margin-top:2rem">🔢 Calcolatore Interattivo di Bayes</div>
+  <div class="interactive-formula">
+    <div class="if-title">Inserisci i valori e calcola P(A|B) automaticamente</div>
+    <div class="if-inputs">
+      <div class="if-row">
+        <label>P(A) — probabilità a priori</label>
+        <input type="number" id="if-pa" min="0" max="1" step="0.01" value="0.01" oninput="calcBayes()">
+      </div>
+      <div class="if-row">
+        <label>P(B|A) — verosimiglianza</label>
+        <input type="number" id="if-pba" min="0" max="1" step="0.01" value="0.95" oninput="calcBayes()">
+      </div>
+      <div class="if-row">
+        <label>P(B|Aᶜ) — falso positivo</label>
+        <input type="number" id="if-pbac" min="0" max="1" step="0.01" value="0.05" oninput="calcBayes()">
+      </div>
+    </div>
+    <div class="if-result">
+      <div class="res-val" id="if-res">—</div>
+      <div class="res-lbl">P(A|B) — probabilità a posteriori</div>
+    </div>
+    <div class="if-steps" id="if-steps"></div>
+  </div>
+
+  <!-- CURIOSITÀ -->
+  <div class="curiosity">
+    <h3>🕵️ Chi era Thomas Bayes?</h3>
+    <p>Thomas Bayes (1702–1761) era un reverendo presbiteriano inglese e matematico dilettante. Non pubblicò il teorema durante la sua vita — fu il suo amico Richard Price a trovare il manoscritto dopo la sua morte e a pubblicarlo nel 1763.</p>
+    <p style="margin-top:.6rem">Bayes si era posto una domanda filosofica: <em>"Come possiamo aggiornare le nostre credenze alla luce di nuove prove?"</em> Questa domanda è oggi alla base di sistemi di intelligenza artificiale, diagnosi mediche, filtri antispam e molto altro.</p>
+    <p style="margin-top:.6rem;color:#9080c0;font-style:italic">💡 Curioso: il teorema fu "riscoperto" e potenziato indipendentemente da Pierre-Simon Laplace, che lo usò per stimare la massa di Saturno!</p>
+  </div>
+</div>
+
+<div class="nav-footer">
+  <a href="explore.html"><button class="btn btn-sec">← Explore</button></a>
+  <div style="text-align:center;color:#7b8ccc;font-size:.9rem;">Teoria appresa!<br>Ora <strong>applicala</strong> a casi reali.</div>
+  <a href="elaborate.html"><button class="btn">Elaborate → Applicazioni Reali</button></a>
+</div>
+
+<script>
+// ── STEP ANIMATION ──
+let currentStep=0, maxSteps=5;
+function nextStep(){
+  if(currentStep>=maxSteps){return;}
+  currentStep++;
+  document.getElementById('s'+currentStep).classList.add('visible');
+  document.getElementById('step-indicator').textContent='Step '+currentStep+' / '+maxSteps;
+  if(currentStep>=maxSteps) document.getElementById('btn-next').disabled=true;
+  if(window.MathJax) MathJax.typesetPromise();
+}
+function resetSteps(){
+  for(let i=1;i<=maxSteps;i++) document.getElementById('s'+i).classList.remove('visible');
+  currentStep=0;
+  document.getElementById('step-indicator').textContent='Step 0 / '+maxSteps;
+  document.getElementById('btn-next').disabled=false;
+}
+
+// ── CALCOLATORE ──
+function calcBayes(){
+  const pa=+document.getElementById('if-pa').value;
+  const pba=+document.getElementById('if-pba').value;
+  const pbac=+document.getElementById('if-pbac').value;
+  if(isNaN(pa)||isNaN(pba)||isNaN(pbac)||pa<0||pa>1||pba<0||pba>1||pbac<0||pbac>1) return;
+  const pac=1-pa;
+  const pab=pa*pba;
+  const pacb=pac*pbac;
+  const pb=pab+pacb;
+  const result=pb>0?pab/pb:0;
+  document.getElementById('if-res').textContent=(result*100).toFixed(2)+'%';
+  document.getElementById('if-steps').innerHTML=`
+    <div class="if-step">① P(A)·P(B|A) = <span>${pa.toFixed(3)} × ${pba.toFixed(3)} = ${pab.toFixed(5)}</span></div>
+    <div class="if-step">② P(Aᶜ)·P(B|Aᶜ) = <span>${pac.toFixed(3)} × ${pbac.toFixed(3)} = ${pacb.toFixed(5)}</span></div>
+    <div class="if-step">③ P(B) = ①+② = <span>${pb.toFixed(5)}</span></div>
+    <div class="if-step">④ P(A|B) = ①÷③ = <span>${result.toFixed(5)} = ${(result*100).toFixed(2)}%</span></div>
+  `;
+  if(window.MathJax) MathJax.typesetPromise();
+}
+calcBayes();
+
+// Track
+const v=JSON.parse(localStorage.getItem('bayes5e-visited')||'[]');
+if(!v.includes(2)){v.push(2);localStorage.setItem('bayes5e-visited',JSON.stringify(v));}
+</script>
+</body>
+</html>
